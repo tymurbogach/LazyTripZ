@@ -23,6 +23,9 @@ jobs:
       - uses: ramsey/composer-install@v3
         with:
           working-directory: backend
+      - run: cp .env.example .env
+      - run: php artisan key:generate --force
+      - run: php artisan passport:keys --force
       - run: php artisan test
 
   frontend:
