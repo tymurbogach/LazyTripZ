@@ -74,6 +74,10 @@ export const routes: Routes = [
         canActivate: [authGuard]
     },
     {
+        path: "privacy",
+        loadComponent: () => import('./components/legal/privacy.component').then(m => m.PrivacyComponent)
+    },
+    {
         path: "**",
         redirectTo: "auth/login"
     }
