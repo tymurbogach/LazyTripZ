@@ -35,10 +35,10 @@ Roto o inseguro (verificado):
 Contexto:
 
 - Rama: `main`, al día con `origin/main`.
-- Cambios locales sin commit: reestructura de `AGENTS.md`, `CLAUDE.md`, `backend/` y `frontend/` (`AGENTS.md` como fuente única). Solapa con F12. Decisión 3.
+- Rama: `main`, al día con `origin/main`. Plan snapshot: `d4bbed9`. Reestructura de agentes: `a5aa269`.
 - Capacidades de test: PHP 8.5 y SQLite local, Chrome (`google-chrome-stable`) para Karma, Docker 29 con buildx arm64. No hace falta MariaDB. El puerto 8000 local está ocupado por otro servicio.
 - Gates no disponibles: ninguno. La comprobación real de Gemini usa la clave local y consume cuota.
-- Familias de modelos: orquestador y revisor en Claude; explorador, escritor y crítico en OpenCode (muse-spark). El crítico y el revisor son de otra familia que el escritor.
+- Familias de modelos (ejecución): orquestador en GLM-5.3; escritor, crítico y revisor en muse-spark (OpenCode). El revisor (xhigh) es de la misma familia que el escritor (high): límite conocido; el gate lo ejecuta siempre el orquestador, de otra familia.
 
 ## 3. Arquitectura y tecnología
 
@@ -90,18 +90,15 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 - Cambios adoptados del boceto: cuota por usuario para IA y clima, unificar servicios de clima, contraseña mínima 8 con confirmación, backup y smoke `/up` en `deploy.sh`, texto de privacidad junto a la fase que lo hace cierto, no migrar a Sanctum.
 - Cambios de la ronda 1: F03, F04 y F08 de v2 se parten en seis fases; criterios de aceptación medibles; F05 y F10 dependen solo de F02; el intercambio de token de Google pasa a ser de un solo uso.
 - Rechazado con motivo: expiración de 8 h (sin refresh tokens obliga a login diario; se propone 7 días). Archivar `DOCUMENTACION.md` en `docs/legacy/` (Git ya conserva la historia y el texto falso seguiría publicado). Eliminar el intercambio de Google sin sustituto (el SPA necesita recibir el token; se hace de un solo uso).
-- Decisiones abiertas para el usuario:
-  1. Autorizar F01 en producción (Pi y homelab).
-  2. Expiración del token: 7 días (recomendado), 30 días u 8 h.
-  3. Hacer commit previo de la reestructura local de `AGENTS.md`/`CLAUDE.md` (recomendado) o descartarla.
-  4. Rumbo de producto tras la limpieza. Candidatos: itinerario por días, mapa de destinos, invitar por email, exportar a calendario o PDF, versión en inglés para el portfolio.
+- Decisiones resueltas el 2026-11-22 por el usuario: F01 autorizada y ejecutada; expiración de token: 7 días (aplica F07); reestructura de AGENTS/CLAUDE commiteada antes de las fases (`a5aa269`).
+- Pendiente: rumbo de producto tras la limpieza. Candidatos: itinerario por días, mapa de destinos, invitar por email, exportar a calendario o PDF, versión en inglés para el portfolio.
 
 ## 7. Plan de fases
 
 | Fase | Título | Depende de | Estado |
 |------|--------|------------|--------|
-| F01 | Contención en producción (fuera del repo) | — | Pendiente de autorización |
-| F02 | Parches de dependencias | — | Pendiente |
+| F01 | Contención en producción (fuera del repo) | — | En curso |
+| F02 | Parches de dependencias | — | Completada |
 | F03 | Cerrar endpoints globales (IDOR) | F02 | Pendiente |
 | F04 | Toma de cuenta y límites de intentos | F02 | Pendiente |
 | F05 | Funciones rotas del backend | F02 | Pendiente |
@@ -119,27 +116,19 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 ### F01: Contención en producción
 
-- Objetivo: cerrar hoy la toma de cuenta y recuperar la IA en producción, antes de tocar código.
-- Tareas:
-  - [ ] En la Pi, reemplazar por un hash aleatorio la contraseña de cada cuenta con `must_set_password=1` que valide `changeme`.
-  - [ ] Poner `GEMINI_MODEL=gemini-2.5-flash` en los secretos `pi` del homelab y reiniciar backend y worker.
-  - [ ] Truncar `storage/logs/laravel.log` y poner `LOG_CHANNEL=stderr` en el compose de la Pi para que no vuelva a crecer.
-- Dependencias: autorización explícita (regla 4 del homelab).
-- Aceptación: `Hash::check('changeme')` vale para 0 cuentas; `config('services.gemini.model')` es `gemini-2.5-flash`; una generación real crea filas; el log mide menos de 1 MB.
-- Tests requeridos: comprobaciones en vivo por SSH; sin cambios en este repo.
-- Riesgos: el usuario afectado debe usar Google o recuperar contraseña; no hay recuperación por email (ver F07).
-- Estado: Pendiente de autorización.
+- Estado: **En curso** (2026-11-22, autorizada por el usuario).
+- Hecho y verificado en la Pi (vía `pi-ts`, Tailscale):
+  - Contraseña restablecida de la cuenta que validaba `changeme`: usuario id 2 (única con `must_set_password=1`). `Hash::check('changeme')` vale para **0 cuentas** (verificado sobre todos los usuarios). El afectado debe entrar con Google.
+  - `secrets/pi.sops.env` editado con `homelab-secrets edit pi`: `GEMINI_MODEL=gemini-2.5-flash`; `homelab-secrets validate` pasa. Commit firmado del submódulo **pendiente**: `.git/modules/secrets/objects` tiene permisos que impiden `git add` (investigando).
+  - Compose de la Pi (`homelab` local): `LOG_CHANNEL: stderr` añadido a backend y worker; `docker compose config -q` OK; línea en `pi/README.md`. Pendiente: commit homelab, apply en la Pi (scp + `up -d`) y truncar el log de 68 MB.
+- Pendiente de decisión del usuario: `homelab-secrets publish` (push a GitHub). El timer `homelab-secrets-sync.timer` de la Pi regenera `stacks/.env` desde GitHub cada ~5 min, así que el cambio de modelo solo persiste si se publica; el agente de la Pi lo aplica él solo tras el push.
+- Aceptación restante: `config('services.gemini.model')` en producción = `gemini-2.5-flash`; una generación real crea filas; log < 1 MB.
 
 ### F02: Parches de dependencias
 
-- Objetivo: eliminar los avisos críticos y altos sin cambiar versiones mayores.
-- Tareas:
-  - [ ] `composer update` dentro de las restricciones; `php: ^8.3`; `laravel/socialite: ^5`.
-  - [ ] `npm update` dentro de Angular 21 y `npm audit fix` sin `--force`.
-- Aceptación: `composer audit` sin críticos ni altos; `npm audit --omit=dev --audit-level=high` sale con 0; gate verde.
-- Tests requeridos: gate compartido.
-- Riesgos: rotura por un parche. Rollback con `git revert` del commit de fase.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-22). `composer audit`: 0 avisos. `npm audit --omit=dev --audit-level=high`: 0. `php artisan test`: 8/8. `npx ng build`: OK (aviso de presupuesto preexistente). `docker build backend`: OK (composer install bajo `php:8.3-apache`, 156 s). `composer.json` con `php: ^8.3` y `socialite: ^5.0`. Mayores transitivos dentro de restricciones: guzzle 7.10→8.6, phpseclib 3→4; vigilar en F05/F08.
+- Gate del orquestador: logs en `/tmp/opencode/taskflow/lazytripz/logs/F02-gate.log` (los 4 exit 0). Revisión independiente: `VERDICT: OK`.
+- Commit: `F02: parchea dependencias y cierra avisos de seguridad`.
 
 ### F03: Cerrar endpoints globales (IDOR)
 

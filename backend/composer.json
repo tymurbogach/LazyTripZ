@@ -9,11 +9,11 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "laravel/framework": "^13.0",
         "laravel/passport": "^13.0",
         "laravel/sanctum": "^4.0",
-        "laravel/socialite": "*",
+        "laravel/socialite": "^5.0",
         "laravel/tinker": "^3.0"
     },
     "require-dev": {
