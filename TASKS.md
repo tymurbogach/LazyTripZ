@@ -1,0 +1,291 @@
+# TASKS.md - LazyTripZ
+
+> Plan, estado actual y traspaso. Las fases completadas se resumen; el detalle queda en Git.
+
+## 1. Objetivo
+
+- Propósito: recuperar el proyecto de fin de curso, corregir lo roto e inseguro y dejarlo listo para seguir desarrollándolo.
+- Público: el propio autor y revisores técnicos externos. El repositorio es público y sirve de portfolio.
+- Fuera de alcance por ahora: funciones nuevas de producto. Se deciden al terminar la limpieza (sección 6).
+
+## 2. Estado actual
+
+Revisión del 2026-11-22 sobre `bef1bba`, con ejecución local y lectura en producción.
+
+- Qué funciona: registro y login por contraseña, wizard de viaje (destinos con Nominatim, clima), dashboard, recomendaciones con `gemini-2.5-flash`, diario. Build del frontend y los 8 tests del backend pasan.
+- Producción (`https://lazytripz.nastymur.com`, Raspberry Pi): desplegado `bef1bba` con el compose del repo homelab, no con `docker/docker-compose.example.yml`.
+
+Roto o inseguro (verificado):
+
+- **Toma de cuenta**: las altas con Google reciben la contraseña `changeme`. En producción 1 cuenta aún la acepta.
+- **IDOR**: un usuario ajeno lista todos los viajes, y lista, crea y borra mascotas de otro viaje. También lista destinos. Los `apiResource` globales de `routes/api.php:42-107` no llevan `trip.permission`.
+- **Tipos de recomendación** escribibles por cualquier usuario; hoy solo lo frenan dos bugs (500).
+- **Editar viaje** da 500: `TripController::update` usa `Request` sin importarlo.
+- **IA en producción**: el modelo configurado es `gemini-2.0-flash`, que hoy devuelve 404. No hay recomendaciones nuevas desde 2026-05-30. Un job con error termina `DONE` sin filas ni aviso.
+- **`/privacy` inaccesible sin sesión**: la cabecera pide `/api/user`, recibe 401 y el interceptor redirige al login.
+- Login sin límite de intentos. Token de 1 año en `localStorage`. Logout borra todos los tokens del usuario.
+- La instalación documentada falla en el login (500) sin `passport:client --personal`; `deploy.sh` tampoco lo crea.
+- `composer audit`: avisos críticos y altos (laravel/framework 13.7.0, guzzle, commonmark, symfony). `npm audit --omit=dev`: 1 crítico, 7 altos. Todo se corrige dentro de las restricciones actuales.
+- Sin cabeceras de seguridad. API con `Access-Control-Allow-Origin: *` y `X-Powered-By`. `laravel.log` de 71 MB sin rotación en la Pi.
+- Proxy de desarrollo: recargar `/auth/login` con `ng serve` da 404 de Laravel.
+- Accesibilidad: campos del login y del wizard sin nombre accesible; botones de icono sin nombre ni estado; `lang="en"` con UI en español.
+- Documentación falsa: `backend/DOCUMENTACION.md` (Laravel 11, Redis, NgRx...), README "19 categorías" (el seeder tiene 23), `PROYECTO.md` rol `viewer`, `backend/AGENTS.md` dice php-fpm (es Apache). `composer.json` declara `php ^8.2`; Laravel 13 exige 8.3.
+- Basura versionada: `backend/yes`, `backend/.rnd`, dos colecciones Postman, `docs/superpowers/plans/`.
+
+Contexto:
+
+- Rama: `main`, al día con `origin/main`.
+- Cambios locales sin commit: reestructura de `AGENTS.md`, `CLAUDE.md`, `backend/` y `frontend/` (`AGENTS.md` como fuente única). Solapa con F12. Decisión 3.
+- Capacidades de test: PHP 8.5 y SQLite local, Chrome (`google-chrome-stable`) para Karma, Docker 29 con buildx arm64. No hace falta MariaDB. El puerto 8000 local está ocupado por otro servicio.
+- Gates no disponibles: ninguno. La comprobación real de Gemini usa la clave local y consume cuota.
+- Familias de modelos: orquestador y revisor en Claude; explorador, escritor y crítico en OpenCode (muse-spark). El crítico y el revisor son de otra familia que el escritor.
+
+## 3. Arquitectura y tecnología
+
+- Backend: Laravel 13.7 + Passport 13 (Bearer), MariaDB, cola `database`. PHP 8.3 en Docker (`php:8.3-apache`).
+- Frontend: Angular 21.2 standalone + Material + Tailwind 4. Karma configurado; specs de scaffolding.
+- IA: Gemini por HTTP en `RecommendationService::callGemini()`, con `responseSchema`. Modelo en `GEMINI_MODEL`.
+- Producción: Pi con compose en `~/Projects/homelab/pi/stacks/web/compose.yaml`. Este repo controla las imágenes, `deploy.sh` y el stack de ejemplo.
+- Decisión: se mantiene Passport con tokens personales. No se migra a Sanctum.
+- Decisión: los recursos de un viaje solo se exponen bajo `/api/trip/{trip}/...` con `trip.permission`. El frontend solo usa además `POST /api/trips`, `/api/trips/{id}` y `GET /api/recommendation_types`.
+
+## 4. Reglas obligatorias
+
+- Seguir `AGENTS.md` (raíz, `backend/`, `frontend/`).
+- Solo el orquestador edita este archivo. Los workers informan con ficheros de informe.
+- Los modos de ejecución crean un commit por fase verificada. Sin atribución a IA en commits.
+- Operaciones remotas (push, PR, despliegue, cambios en la Pi o en homelab) requieren petición explícita.
+- No hacer commit con tests requeridos en rojo ni force-push sin autorización.
+- Cada fase de seguridad añade tests de comportamiento, no comprobaciones de texto del código.
+
+## 5. Comandos
+
+```sh
+# instalación
+cd backend && composer install && cp .env.example .env && php artisan key:generate
+php artisan passport:keys && php artisan migrate --seed && php artisan passport:client --personal --provider=users
+cd frontend && npm install --legacy-peer-deps
+
+# gate compartido (orquestador, antes de cada commit de fase); medido: ~2 s + ~20 s
+cd backend && php artisan test
+cd frontend && npx ng build
+# desde F09, también:
+cd frontend && npx ng test --watch=false --browsers=ChromeHeadless
+
+# gate de entrega
+cd backend && composer audit && php artisan test
+cd frontend && npm audit --omit=dev --audit-level=high && npx ng build && npx ng test --watch=false --browsers=ChromeHeadless
+docker build backend && docker build frontend
+# más recorrido en navegador: login, wizard, recomendaciones, editar viaje, /privacy sin sesión
+
+# app local (puerto 8000 ocupado en esta máquina)
+cd backend && php artisan serve --port=8010 & php artisan queue:work &
+cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a 8010>
+```
+
+## 6. Debate del plan
+
+- Rondas: boceto ciego + 2 rondas con el crítico (OpenCode, otra familia). Parada: la ronda 2 no añade bloqueantes ni mayores.
+- Cambios de la ronda 2 (menores): `LOG_CHANNEL=stderr` en F01, revocación de tokens antiguos en F07, caché de geocodificación en F08, CSP con Nominatim en F11, exportación fuera de alcance en F15.
+- Cambios adoptados del boceto: cuota por usuario para IA y clima, unificar servicios de clima, contraseña mínima 8 con confirmación, backup y smoke `/up` en `deploy.sh`, texto de privacidad junto a la fase que lo hace cierto, no migrar a Sanctum.
+- Cambios de la ronda 1: F03, F04 y F08 de v2 se parten en seis fases; criterios de aceptación medibles; F05 y F10 dependen solo de F02; el intercambio de token de Google pasa a ser de un solo uso.
+- Rechazado con motivo: expiración de 8 h (sin refresh tokens obliga a login diario; se propone 7 días). Archivar `DOCUMENTACION.md` en `docs/legacy/` (Git ya conserva la historia y el texto falso seguiría publicado). Eliminar el intercambio de Google sin sustituto (el SPA necesita recibir el token; se hace de un solo uso).
+- Decisiones abiertas para el usuario:
+  1. Autorizar F01 en producción (Pi y homelab).
+  2. Expiración del token: 7 días (recomendado), 30 días u 8 h.
+  3. Hacer commit previo de la reestructura local de `AGENTS.md`/`CLAUDE.md` (recomendado) o descartarla.
+  4. Rumbo de producto tras la limpieza. Candidatos: itinerario por días, mapa de destinos, invitar por email, exportar a calendario o PDF, versión en inglés para el portfolio.
+
+## 7. Plan de fases
+
+| Fase | Título | Depende de | Estado |
+|------|--------|------------|--------|
+| F01 | Contención en producción (fuera del repo) | — | Pendiente de autorización |
+| F02 | Parches de dependencias | — | Pendiente |
+| F03 | Cerrar endpoints globales (IDOR) | F02 | Pendiente |
+| F04 | Toma de cuenta y límites de intentos | F02 | Pendiente |
+| F05 | Funciones rotas del backend | F02 | Pendiente |
+| F06 | Miembros y datos personales | F03 | Pendiente |
+| F07 | Sesión: logout, expiración, intercambio Google | F04 | Pendiente |
+| F08 | Fiabilidad de Gemini y OpenWeather | F05 | Pendiente |
+| F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Pendiente |
+| F10 | Despliegue reproducible | F02 | Pendiente |
+| F11 | Cabeceras, CORS y proxy | F10 | Pendiente |
+| F12 | Documentación veraz e higiene | F03-F11 | Pendiente |
+| F13 | Accesibilidad y UX | F09 | Pendiente |
+| F14 | Robustez del wizard y RxJS | F09 | Pendiente |
+| F15 | Borrado de cuenta | F07 | Pendiente |
+| F16 | CI: tests frontend, auditorías, Pint, arm64 | F09 | Pendiente |
+
+### F01: Contención en producción
+
+- Objetivo: cerrar hoy la toma de cuenta y recuperar la IA en producción, antes de tocar código.
+- Tareas:
+  - [ ] En la Pi, reemplazar por un hash aleatorio la contraseña de cada cuenta con `must_set_password=1` que valide `changeme`.
+  - [ ] Poner `GEMINI_MODEL=gemini-2.5-flash` en los secretos `pi` del homelab y reiniciar backend y worker.
+  - [ ] Truncar `storage/logs/laravel.log` y poner `LOG_CHANNEL=stderr` en el compose de la Pi para que no vuelva a crecer.
+- Dependencias: autorización explícita (regla 4 del homelab).
+- Aceptación: `Hash::check('changeme')` vale para 0 cuentas; `config('services.gemini.model')` es `gemini-2.5-flash`; una generación real crea filas; el log mide menos de 1 MB.
+- Tests requeridos: comprobaciones en vivo por SSH; sin cambios en este repo.
+- Riesgos: el usuario afectado debe usar Google o recuperar contraseña; no hay recuperación por email (ver F07).
+- Estado: Pendiente de autorización.
+
+### F02: Parches de dependencias
+
+- Objetivo: eliminar los avisos críticos y altos sin cambiar versiones mayores.
+- Tareas:
+  - [ ] `composer update` dentro de las restricciones; `php: ^8.3`; `laravel/socialite: ^5`.
+  - [ ] `npm update` dentro de Angular 21 y `npm audit fix` sin `--force`.
+- Aceptación: `composer audit` sin críticos ni altos; `npm audit --omit=dev --audit-level=high` sale con 0; gate verde.
+- Tests requeridos: gate compartido.
+- Riesgos: rotura por un parche. Rollback con `git revert` del commit de fase.
+- Estado: Pendiente.
+
+### F03: Cerrar endpoints globales (IDOR)
+
+- Objetivo: que ningún recurso de un viaje sea accesible fuera de `/api/trip/{trip}/...`.
+- Tareas:
+  - [ ] Quitar los `apiResource` de `pets`, `locations`, `activities` y `weather_forecasts`, y los métodos que quedan muertos.
+  - [ ] `trips`: solo `store`, `show`, `update`, `destroy`. `recommendation_types`: solo `index` y `show`.
+  - [ ] Quitar `id` de `Pet::$fillable`.
+- Aceptación (tests de feature con dos usuarios):
+  - `GET /api/trips` responde 405 y `GET /api/user/trips` de un ajeno no contiene el viaje.
+  - `GET|POST /api/pets`, `DELETE /api/pets/{id}`, `GET /api/locations`, `GET /api/activities`, `GET /api/weather_forecasts` responden 404 o 405.
+  - `POST|PUT|DELETE /api/recommendation_types` responden 405.
+  - Los tests actuales de `TripAuthorizationTest` siguen verdes.
+- Riesgos: algún cliente externo (Postman) usa las rutas; se acepta.
+- Estado: Pendiente.
+
+### F04: Toma de cuenta y límites de intentos
+
+- Objetivo: que ninguna cuenta tenga contraseña conocida y que la fuerza bruta tenga coste.
+- Tareas:
+  - [ ] Alta con Google: contraseña `Str::random(40)`; el login por contraseña devuelve 403 mientras `must_set_password` sea verdadero.
+  - [ ] Migración de datos que reemplaza cualquier hash que valide `changeme`.
+  - [ ] `throttle` en login, register y check; limitador por usuario en generación de recomendaciones y refresco de clima.
+  - [ ] Contraseña mínima 8 y `confirmed` en registro y cambio (backend y formulario).
+- Aceptación (tests): login con `changeme` de una cuenta Google da 403; el 6º login fallido en un minuto da 429; registro con 7 caracteres da 422; la generación por encima del límite da 429.
+- Riesgos: el límite de generación debe permitir el wizard completo (una petición general y una de mascotas).
+- Estado: Pendiente.
+
+### F05: Funciones rotas del backend
+
+- Objetivo: que ninguna acción de la UI termine en 500.
+- Tareas:
+  - [ ] `TripController::update` con `UpdateTripRequest`; `last_weather_sync_at` fuera de los campos editables.
+  - [ ] Regla `text` a `string|max:2000`; `icon` en `RecommendationType::$fillable`; `google_id` en `User::$fillable`.
+  - [ ] `time_of_day` sin espacios; `avatar_url` nulo sin avatar; nueva clave `app.frontend_url` en `config/app.php` y `AuthController` la usa en lugar de `env('FRONTEND_URL')`.
+- Aceptación (tests): `PUT /api/trips/{id}` de un admin da 200 y persiste; `time_of_day=afternoon` válido en todas las rutas; `avatar_url` es `null` sin avatar; un usuario Google nuevo guarda `google_id` en el primer login.
+- Riesgos: ninguno material.
+- Estado: Pendiente.
+
+### F06: Miembros y datos personales
+
+- Objetivo: proteger la gestión de miembros y minimizar los datos expuestos.
+- Tareas:
+  - [ ] Rechazar degradar, expulsar o salir si el viaje queda sin admin.
+  - [ ] Búsqueda y lista de miembros devuelven solo `id`, `name`, `username`, `avatar_url` y `permission`.
+  - [ ] Texto de privacidad: frase de visibilidad (ya cierta tras F03) y frase de tokens de Google reformulada a lo real.
+- Aceptación (tests): degradar o expulsar al último admin da 422; la respuesta de miembros no contiene `email`, `number_phone`, `google_id` ni `must_set_password`.
+- Estado: Pendiente.
+
+### F07: Sesión
+
+- Objetivo: sesiones acotadas y entrega del token de Google de un solo uso.
+- Tareas:
+  - [ ] Logout revoca solo el token actual.
+  - [ ] Expiración de tokens personales según la decisión 2.
+  - [ ] Cookie del callback de Google: cifrada, 60 s; `POST` del intercambio con throttle, que la borra al leerla.
+  - [ ] Quitar el flujo muerto `?token=` de `auth.component.ts`.
+  - [ ] Migración de datos que revoca los tokens cuyo `expires_at` supera el nuevo plazo.
+- Aceptación (tests): tras logout en el dispositivo A, el token B sigue válido; el token emitido caduca en el plazo decidido; un segundo intercambio con la misma cookie da 404; tras la migración no queda ningún token activo con caducidad posterior al plazo.
+- Riesgos: la migración cierra la sesión de los usuarios actuales una vez. Es aceptable con 4 usuarios.
+- Estado: Pendiente.
+
+### F08: Fiabilidad de Gemini y OpenWeather
+
+- Objetivo: que los fallos externos sean visibles y no dupliquen ni pierdan datos.
+- Tareas:
+  - [ ] `callGemini`: timeout, retry acotado, excepción en errores distintos de 429; `failed()` en ambos jobs.
+  - [ ] Idempotencia por tipo dentro de una transacción; descartar `pet_id` que no sea del viaje.
+  - [ ] Unificar `WeatherForecastService` y `WeatherSyncService`, con timeout y caché de geocodificación por localidad.
+  - [ ] UI: el polling termina con un mensaje cuando un tipo falla.
+- Aceptación (tests con `Http::fake`): 200 crea filas; 404 y 500 dejan el job en `failed_jobs` y sin filas parciales; repetir un job no duplica filas.
+- Estado: Pendiente.
+
+### F09: Frontend: rutas públicas, auth, proxy y tests reales
+
+- Objetivo: rutas públicas usables y una suite de frontend que pruebe comportamiento.
+- Tareas:
+  - [ ] Cabecera solo con sesión; el interceptor no redirige en rutas públicas ni en el 401 del login.
+  - [ ] Raíz a `/dashboard` con token; proxy dev solo para `/auth/google`.
+  - [ ] Specs reales de interceptor, guard y privacidad; borrar specs de scaffolding.
+- Aceptación: `/privacy` sin token muestra la página, no llama a `/api/user` y no redirige (spec y navegador); recargar `/auth/login` con `ng serve` muestra el login; `ng test` headless en verde.
+- Estado: Pendiente.
+
+### F10: Despliegue reproducible
+
+- Objetivo: que una instalación limpia con el stack de ejemplo funcione sin pasos ocultos.
+- Tareas:
+  - [ ] `deploy.sh`: backup con `mariadb-dump`, `passport:keys` si faltan, cliente personal si falta, `migrate --seed`, smoke `curl /up`.
+  - [ ] Compose de ejemplo: healthcheck en `db`, `depends_on` con `service_healthy`, entorno común para backend y queue, `LOG_CHANNEL=stderr`.
+  - [ ] README y AGENTS: paso `passport:client --personal`.
+- Aceptación: en una máquina limpia, `cp` de ejemplos + `./deploy.sh --no-pull` deja login y 23 tipos operativos y `/up` responde 200; una segunda ejecución es idempotente.
+- Riesgos: el compose de la Pi está en homelab. Trasladar los cambios allí es seguimiento con autorización aparte.
+- Estado: Pendiente.
+
+### F11: Cabeceras, CORS y proxy
+
+- Objetivo: superficie HTTP mínima.
+- Tareas:
+  - [ ] Ambos nginx: CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors`; `X-Forwarded-Proto` en todas las locations.
+  - [ ] La CSP permite `connect-src https://nominatim.openstreetmap.org` (búsqueda de ciudades desde el navegador) y los orígenes de fuentes que use la app.
+  - [ ] `expose_php=Off`; CORS limitado a `FRONTEND_URL`.
+- Aceptación: `curl -I` del stack local muestra las cabeceras y no muestra `X-Powered-By`; una petición con `Origin` ajeno no recibe `Access-Control-Allow-Origin`; la app funciona con la CSP (recorrido en navegador sin errores de consola).
+- Estado: Pendiente.
+
+### F12: Documentación veraz e higiene
+
+- Objetivo: que ninguna afirmación pública sea falsa.
+- Tareas:
+  - [ ] Borrar `backend/yes`, `backend/.rnd`, `backend/DOCUMENTACION.md`, `docs/superpowers/` y la colección Postman v8.
+  - [ ] README, README.es y PROYECTO: 23 categorías, roles `admin|user`, Docker. `backend/AGENTS.md`: Apache.
+  - [ ] Reflejar los cambios de F03-F11 en la documentación.
+- Aceptación: `grep -rE "viewer|19 categor|19 categories|Laravel 11|NgRx|php8.3-fpm"` sin resultados fuera de Git; `git ls-files` no lista los ficheros borrados.
+- Estado: Pendiente.
+
+### F13: Accesibilidad y UX
+
+- Tareas: nombres accesibles en todos los campos y botones de icono; `aria-pressed` en selectores; `lang="es"` y fechas `es-ES`; recorte del paso de destinos; erratas y tono "tú"; snackbar para éxitos; `meta description`; chevrons del acordeón.
+- Aceptación: el árbol de accesibilidad del login y del wizard no tiene controles sin nombre; recorrido en navegador a 390 px y 1400 px sin recortes.
+- Estado: Pendiente.
+
+### F14: Robustez del wizard y RxJS
+
+- Tareas: si falla un paso tras crear el viaje, borrarlo y avisar; pedir recomendaciones después de guardar destinos; `takeUntilDestroyed` en `valueChanges`, `paramMap`, `queryParams` y en el polling; `firstValueFrom` en lugar de `toPromise`.
+- Aceptación: spec que simula fallo en destinos y comprueba la llamada de borrado; 0 usos de `toPromise`.
+- Estado: Pendiente.
+
+### F15: Borrado de cuenta
+
+- Tareas: `DELETE /api/user` revoca tokens, borra avatar y ficheros de diario, borra viajes sin otros miembros y sale del resto; botón en perfil con confirmación; texto de privacidad.
+- Fuera de alcance: exportación de datos en la app. La página de privacidad la ofrece por email.
+- Aceptación (test): tras el borrado no quedan filas del usuario ni ficheros suyos, y los viajes compartidos conservan a los demás miembros.
+- Estado: Pendiente.
+
+### F16: CI
+
+- Tareas: `ng test` headless, `composer audit`, `npm audit --audit-level=high`, `pint --test` y build de imágenes arm64 solo en `main`.
+- Aceptación: el workflow pasa en una rama de prueba; una dependencia vulnerable hace fallar el job.
+- Estado: Pendiente.
+
+## 8. Fases completadas
+
+| Fase | Resultado | Verificación | Commit |
+|------|-----------|--------------|--------|
+
+## 9. Siguiente acción recomendada
+
+- Siguiente fase: F01 si autorizas producción; si no, F02.
+- Comando: `/taskflow run F02` (o `run all` para encadenar F02-F16).
+- Esfuerzo recomendado: medium.
