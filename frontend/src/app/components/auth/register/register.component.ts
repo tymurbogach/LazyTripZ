@@ -45,8 +45,8 @@ export class RegisterComponent implements OnInit {
       [ Validators.required, Validators.minLength(3) ]),
     email: new FormControl('', 
       [ Validators.required, Validators.email, this.validateEmail.bind(this) ]),
-    password: new FormControl('', 
-      [ Validators.required, Validators.minLength(4) ]),
+    password: new FormControl('',
+      [ Validators.required, Validators.minLength(8) ]),
     confirmPassword: new FormControl('', 
       [ Validators.required, this.matchPassword.bind(this) ])
   });
@@ -122,7 +122,9 @@ export class RegisterComponent implements OnInit {
     if (this.form.valid && this.usernameValid && this.emailValid) {
       this.isLoading = true;
 
-      this.authService.register(this.form.value).subscribe({
+      const { confirmPassword, ...rest } = this.form.value;
+      const payload = { ...rest, password_confirmation: confirmPassword };
+      this.authService.register(payload).subscribe({
         next: (response: Response<any>) => {
           this.isLoading = false;
 

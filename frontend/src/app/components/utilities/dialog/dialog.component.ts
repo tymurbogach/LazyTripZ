@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 })
 export class DialogComponent {
   password: string = '';
+  confirmPassword: string = '';
   
   constructor(
     public dialogRef: MatDialogRef<DialogComponent>,

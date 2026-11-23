@@ -16,9 +16,9 @@ use App\Http\Controllers\DiaryController;
 
 //------------------AUTHENTICATION----------------
 Route::prefix('auth')->controller(AuthController::class)->group(function () {
-    Route::post('/login', 'login');
-    Route::post('/register', 'register');
-    Route::post('/check/{field}', 'checkField');
+    Route::post('/login', 'login')->middleware('throttle:login');
+    Route::post('/register', 'register')->middleware('throttle:5,1');
+    Route::post('/check/{field}', 'checkField')->middleware('throttle:20,1');
     Route::get('/token-from-cookie', 'getTokenFromCookie'); // público, lee cookie directamente
 });
 
@@ -69,14 +69,14 @@ Route::middleware('auth:api')->group(function () {
     //------------------RECOMMENDATION----------------
     Route::prefix('trip')->middleware('trip.permission:member')->controller(RecommendationController::class)->group(function () {
         Route::get('{trip}/recommendations', 'getRecommendationsFromTrip');
-        Route::post('{trip}/recommendations', 'generateRecommendationsToTrip');
+        Route::post('{trip}/recommendations', 'generateRecommendationsToTrip')->middleware('throttle:generation');
         Route::delete('{trip}/recommendations', 'destroyAll');
     });
 
     //------------------PET_RECOMMENDATION----------------
     Route::prefix('trip')->middleware('trip.permission:member')->controller(PetRecommendationController::class)->group(function () {
         Route::get('{trip}/pet_recommendations', 'getPetRecommendationsFromTrip');
-        Route::post('{trip}/pet_recommendations', 'generatePetRecommendationsToTrip');
+        Route::post('{trip}/pet_recommendations', 'generatePetRecommendationsToTrip')->middleware('throttle:generation');
         Route::delete('{trip}/pet_recommendations', 'destroyAll');
     });
 
@@ -100,7 +100,7 @@ Route::middleware('auth:api')->group(function () {
     //------------------WEATHER_FORECAST----------------
     Route::prefix('trip')->middleware('trip.permission:member')->controller(WeatherForecastController::class)->group(function () {
         Route::post('{trip}/weather_forecasts', 'addWeatherForecastsToTrip');
-        Route::post('{trip}/weather_forecasts/refresh', 'updateWeatherForecastsToTrip');
+        Route::post('{trip}/weather_forecasts/refresh', 'updateWeatherForecastsToTrip')->middleware('throttle:generation');
     });
 
     //------------------DIARY----------------

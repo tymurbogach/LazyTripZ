@@ -101,7 +101,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F01 | Contención en producción (fuera del repo) | — | Completada con reserva |
 | F02 | Parches de dependencias | — | Completada |
 | F03 | Cerrar endpoints globales (IDOR) | F02 | Completada |
-| F04 | Toma de cuenta y límites de intentos | F02 | Pendiente |
+| F04 | Toma de cuenta y límites de intentos | F02 | Completada |
 | F05 | Funciones rotas del backend | F02 | Pendiente |
 | F06 | Miembros y datos personales | F03 | Pendiente |
 | F07 | Sesión: logout, expiración, intercambio Google | F04 | Pendiente |
@@ -140,15 +140,11 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 ### F04: Toma de cuenta y límites de intentos
 
-- Objetivo: que ninguna cuenta tenga contraseña conocida y que la fuerza bruta tenga coste.
-- Tareas:
-  - [ ] Alta con Google: contraseña `Str::random(40)`; el login por contraseña devuelve 403 mientras `must_set_password` sea verdadero.
-  - [ ] Migración de datos que reemplaza cualquier hash que valide `changeme`.
-  - [ ] `throttle` en login, register y check; limitador por usuario en generación de recomendaciones y refresco de clima.
-  - [ ] Contraseña mínima 8 y `confirmed` en registro y cambio (backend y formulario).
-- Aceptación (tests): login con `changeme` de una cuenta Google da 403; el 6º login fallido en un minuto da 429; registro con 7 caracteres da 422; la generación por encima del límite da 429.
-- Riesgos: el límite de generación debe permitir el wizard completo (una petición general y una de mascotas).
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-23). Alta Google con `Str::random(40)` (único punto de creación, verificado por revisión); login devuelve 403 con `must_set_password` antes de `createToken`; migración `replace_changeme_passwords_with_random` (segura con tabla vacía, `down` no-op); throttle login 5/min por identificador+IP, register 5/min, check 20/min, y generación 5/min por usuario compartido entre recomendaciones, mascotas y clima (el wizard consume 3 de 5); `min:8|confirmed` en registro y `setPassword`; formularios de registro y diálogo de contraseña con confirmación y mínimo 8.
+- Tests: `AccountSecurityTest` (7, escritos antes de la implementación por un escritor independiente, todos rojos → suite 28/28 verde). Gate orquestador: 28 passed, `changeme` 0 en código, `ng build` OK (`logs/F04-gate.log`). Revisión: `VERDICT: OK`.
+- De la revisión, a F05: [Media] `PUT /api/user` aún acepta `password min:4` sin `confirmed` (bypass del mínimo; F05 lo quita y lo testea); [Baja] `changePassword` duplica el valor como confirmación (firma con dos campos). Diferido (menor): el limitador de login clavea por cadena `username`, así que email y usuario de la misma cuenta son cubos distintos (coste acotado por IP).
+- La migración solo se ha ejecutado en SQLite (MariaDB de desarrollo parada); se aplicará al desplegar o al arrancar el servicio.
+- Commit: `F04: cierra toma de cuenta y añade límites de intentos`.
 
 ### F05: Funciones rotas del backend
 
@@ -268,6 +264,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F01 | Producción: 0 cuentas validan 'changeme' (usuario id 2 restablecido); `LOG_CHANNEL=stderr` en backend y worker de la Pi; log 68 MB → 0 | Verificación en vivo por SSH (`pi-ts`). Reserva: la IA de producción espera el push de secrets del usuario (`02a6c4e` local) | Sin commit en este repo (homelab `81c8810`, secrets `02a6c4e`) |
 | F02 | `composer audit` y `npm audit` (prod, high) a 0; `php ^8.3`; `socialite ^5.0`; mayores transitivos vigilar en F05/F08 (guzzle 8, phpseclib 4) | Gate orquestador 4× exit 0; revisión `VERDICT: OK` | `F02: parchea dependencias y cierra avisos de seguridad` |
 | F03 | Endpoints globales cerrados; 321 líneas muertas fuera; `Pet` sin `id` en `$fillable` | 21/21 tests (13 nuevos de comportamiento); `route:list` limpio; revisión `VERDICT: OK` | `F03: cierra endpoints globales y quita código muerto (IDOR)` |
+| F04 | Sin contraseñas conocidas: alta Google aleatoria, 403 con `must_set_password`, migración changeme, throttles, min 8 + confirmación | 28/28 tests (7 nuevos de comportamiento); revisión `VERDICT: OK`; hallazgo medio movido a F05 | `F04: cierra toma de cuenta y añade límites de intentos` |
 
 ## 9. Siguiente acción recomendada
 

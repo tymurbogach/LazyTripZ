@@ -44,7 +44,7 @@ class UserController extends Controller
     public function setPassword(Request $request) {
         try {
             $request->validate([
-                'password' => 'required|string|min:4',
+                'password' => 'required|string|min:8|confirmed',
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return $this->sendResponse(false, 'Validation error', $e->errors(), 422);

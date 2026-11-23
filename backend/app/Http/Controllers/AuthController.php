@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use App\Models\User;
 use Laravel\Socialite\Facades\Socialite;
 use Storage;
@@ -81,7 +82,7 @@ class AuthController extends Controller
             $params = $request->validate([
                 'name' => 'required|string|max:32',
                 'email' => 'required|email|max:32|unique:users',
-                'password' => 'required|string|min:4',
+                'password' => 'required|string|min:8|confirmed',
                 'number_phone' => 'nullable|string|max:16|unique:users',
                 'username' => 'required|string|max:32|unique:users',
             ]);
@@ -116,8 +117,13 @@ class AuthController extends Controller
             return $this->sendResponse(false, 'Invalid credentials', null, 401);
         }
         
-        // 3.Recojo el usuario y creo el token
+        // 3.Si la cuenta es de Google y aún no fijó contraseña, no emito token
         $user = Auth::user();
+        if ($user->must_set_password) {
+            return $this->sendResponse(false, 'Esta cuenta usa inicio de sesión con Google. Inicia sesión con Google y fija una contraseña primero.', null, 403);
+        }
+
+        // 4.Creo el token
         $token = $user->createToken('AuthToken')->accessToken;
         return $this->sendResponse(true, 'User logged in successfully', $token);
     }
@@ -186,7 +192,7 @@ class AuthController extends Controller
                     'username' => $username,
                     'avatar' => $avatarFilePath,
                     'email' => $googleUser->email,
-                    'password' => bcrypt('changeme'),
+                    'password' => Str::random(40),
                     'must_set_password' => true,
                 ]);
             } else {
