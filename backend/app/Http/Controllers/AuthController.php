@@ -129,31 +129,46 @@ class AuthController extends Controller
     }
 
 /**
-     * Logout a user and invalidate their token.
+     * Logout por dispositivo (F07): revoca SOLO el token de la petición
+     * actual, no todos los del usuario. Otras sesiones siguen válidas.
      */
-    public function logout() {
-        $user = Auth::user();
+    public function logout(Request $request) {
+        $user = $request->user();
 
         if (!$user) {
             return $this->sendResponse(false, 'User not authenticated', null, 401);
         }
 
-        $user->tokens()->delete();
+        $token = $user->token();
+        if ($token) {
+            $token->revoke();
+        }
+
         return $this->sendResponse(true, 'User logged out successfully', null);
     }
 
     /**
-     * Get token from cookie (for Google OAuth callback).
-     * Route is public, reads directly from cookie.
+     * Intercambio de un solo uso del token de la cookie (F07).
+     *
+     * Lee la cookie cifrada `auth_token`, la marca como consumida en caché
+     * (una segunda llamada con el mismo valor da 404), la borra en la
+     * misma respuesta y devuelve el token.
      */
-    public function getTokenFromCookie() {
-        $token = request()->cookie('auth_token');
+    public function exchangeTokenFromCookie(Request $request) {
+        $token = $request->cookie('auth_token');
 
         if (!$token) {
             return $this->sendResponse(false, 'No token found', null, 404);
         }
 
-        return $this->sendResponse(true, 'Token retrieved', $token);
+        $key = 'google_token_exchange_' . sha1((string) $token);
+        if (cache()->has($key)) {
+            return $this->sendResponse(false, 'No token found', null, 404);
+        }
+        cache()->put($key, true, now()->addMinutes(10));
+
+        return $this->sendResponse(true, 'Token retrieved', $token)
+            ->withoutCookie(cookie()->forget('auth_token'));
     }
 
     public function redirectToGoogle() {
@@ -211,7 +226,9 @@ class AuthController extends Controller
                 }
             }
 
-            // 6.Login y Creo el token y lo guardo en cookie segura
+            // 6.Login y Creo el token y lo guardo en cookie segura de un solo uso:
+            // cifrada por el middleware EncryptCookies, TTL de 60 s. El frontend
+            // la canjea con POST /api/auth/token-from-cookie, que la borra.
             Auth::login($user);
             $token = $user->createToken('AuthToken')->accessToken;
 
@@ -219,7 +236,7 @@ class AuthController extends Controller
             $cookie = cookie(
                 'auth_token',           // name
                 $token,                // value
-                60 * 24 * 7,          // minutes (1 week)
+                1,                      // minutes (60 s, un solo uso)
                 '/',                   // path
                 null,                  // domain
                 null,                  // secure (null = auto based on HTTPS)

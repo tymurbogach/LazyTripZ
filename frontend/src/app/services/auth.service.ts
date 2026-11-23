@@ -36,6 +36,14 @@ export class AuthService {
     return this.http.post<Response<any>>(`${this.serverUrl}/api/auth/logout`, {});
   }
 
+  exchangeTokenFromCookie(): Observable<Response<string>> {
+    return this.http.post<Response<string>>(
+      `${this.serverUrl}/api/auth/token-from-cookie`,
+      {},
+      { withCredentials: true }
+    );
+  }
+
   profile(): Observable<Response<any>> {
     return this.http.get<Response<any>>(`${this.serverUrl}/api/user`);
   }

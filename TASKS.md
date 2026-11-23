@@ -104,7 +104,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F04 | Toma de cuenta y límites de intentos | F02 | Completada |
 | F05 | Funciones rotas del backend | F02 | Completada |
 | F06 | Miembros y datos personales | F03 | Completada |
-| F07 | Sesión: logout, expiración, intercambio Google | F04 | Pendiente |
+| F07 | Sesión: logout, expiración, intercambio Google | F04 | Completada |
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Pendiente |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Pendiente |
 | F10 | Despliegue reproducible | F02 | Pendiente |
@@ -163,16 +163,10 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 ### F07: Sesión
 
-- Objetivo: sesiones acotadas y entrega del token de Google de un solo uso.
-- Tareas:
-  - [ ] Logout revoca solo el token actual.
-  - [ ] Expiración de tokens personales según la decisión 2.
-  - [ ] Cookie del callback de Google: cifrada, 60 s; `POST` del intercambio con throttle, que la borra al leerla.
-  - [ ] Quitar el flujo muerto `?token=` de `auth.component.ts`.
-  - [ ] Migración de datos que revoca los tokens cuyo `expires_at` supera el nuevo plazo.
-- Aceptación (tests): tras logout en el dispositivo A, el token B sigue válido; el token emitido caduca en el plazo decidido; un segundo intercambio con la misma cookie da 404; tras la migración no queda ningún token activo con caducidad posterior al plazo.
-- Riesgos: la migración cierra la sesión de los usuarios actuales una vez. Es aceptable con 4 usuarios.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-23/24). Logout revoca solo el token actual (`user->token()->revoke()`); tokens de **7 días** (decisión del usuario) vía `Passport::personalAccessTokensExpireIn`, única política y cubre login y Google; cookie `auth_token` del callback cifrada (fuera del `except` de `EncryptCookies`), httpOnly, SameSite Lax, TTL 60 s; intercambio `POST /api/auth/token-from-cookie` con `throttle:10,1` y un solo uso (cookie borrada + marca `sha1(token)` en caché 10 min; segundo canje → 404); flujo muerto `?token=` eliminado del frontend; migración que revoca tokens con `expires_at` superior a 7 días.
+- Tests: `SessionTest` (6, de comportamiento: Bearer real, cookies, `Set-Cookie` descifrado, 429, BD). Gate orquestador: 52/52 (161 assertions), `token=` 0 coincidencias, `ng build` OK (`logs/F07-gate.log`). Revisión: `VERDICT: OK` sin bloqueantes; riesgos del escritor aceptados (marca de un solo uso en caché suficiente sin réplicas; guard cacheado solo importa bajo Octane, fuera del despliegue).
+- Efecto en producción al desplegar: la migración cierra la sesión de los 4 usuarios una vez (aceptado en el plan).
+- Commit: `F07: tokens de 7 dias, logout por dispositivo e intercambio unico`.
 
 ### F08: Fiabilidad de Gemini y OpenWeather
 
@@ -261,6 +255,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F04 | Sin contraseñas conocidas: alta Google aleatoria, 403 con `must_set_password`, migración changeme, throttles, min 8 + confirmación | 28/28 tests (7 nuevos de comportamiento); revisión `VERDICT: OK`; hallazgo medio movido a F05 | `F04: cierra toma de cuenta y añade límites de intentos` |
 | F05 | Editar viaje sin 500; `google_id`, `avatar_url`, `time_of_day`, config `frontend_url`; bypass de `password` en `PUT /api/user` cerrado; CRUD muerto fuera | 35/35 tests (7 nuevos); revisión `VERDICT: OK`; pendientes del revisor verificados | `F05: arregla funciones rotas del backend y bypass de password` |
 | F06 | Último admin protegido en degradar/expulsar/salir; miembros y búsqueda minimizados (5 campos); privacidad veraz | 46/46 tests (11 nuevos); revisión `VERDICT: OK` | `F06: protege el ultimo admin y minimiza datos de miembros` |
+| F07 | Tokens de 7 días; logout por dispositivo; cookie cifrada de 60 s e intercambio POST de un solo uso; migración revoca tokens largos | 52/52 tests (6 nuevos); revisión `VERDICT: OK` | `F07: tokens de 7 dias, logout por dispositivo e intercambio unico` |
 
 ## 9. Siguiente acción recomendada
 

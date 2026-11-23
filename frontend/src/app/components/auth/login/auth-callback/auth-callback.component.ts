@@ -1,6 +1,5 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 
 import { AuthService } from '../../../../services/auth.service';
 import { DialogService } from '../../../../services/dialog.service';
@@ -16,15 +15,12 @@ import { Response } from '../../../../interfaces/response.interface';
 export class AuthCallbackComponent implements OnInit {
   constructor(
     private router: Router,
-    private http: HttpClient,
     private authService: AuthService,
     private dialogService: DialogService,
   ) {}
 
   ngOnInit() {
-    this.http.get<{ data: string }>('/api/auth/token-from-cookie', {
-      withCredentials: true
-    }).subscribe({
+    this.authService.exchangeTokenFromCookie().subscribe({
       next: (response) => {
         if (response?.data) {
           localStorage.setItem('authToken', response.data);

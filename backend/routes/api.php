@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LocationTripController;
@@ -19,7 +20,11 @@ Route::prefix('auth')->controller(AuthController::class)->group(function () {
     Route::post('/login', 'login')->middleware('throttle:login');
     Route::post('/register', 'register')->middleware('throttle:5,1');
     Route::post('/check/{field}', 'checkField')->middleware('throttle:20,1');
-    Route::get('/token-from-cookie', 'getTokenFromCookie'); // público, lee cookie directamente
+    // Intercambio de un solo uso de la cookie del callback de Google (F07):
+    // el grupo `api` no incluye EncryptCookies, se añade aquí para que la
+    // cookie viaje cifrada. Throttle 10/min por IP.
+    Route::post('/token-from-cookie', 'exchangeTokenFromCookie')
+        ->middleware([EncryptCookies::class, 'throttle:10,1']);
 });
 
 Route::middleware('auth:api')->group(function () {

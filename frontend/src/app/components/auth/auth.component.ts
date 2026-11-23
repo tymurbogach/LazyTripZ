@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { RouterModule, Router, ActivatedRoute } from '@angular/router';
+import { Component } from '@angular/core';
+import { RouterModule } from '@angular/router';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { AuthService } from '../../services/auth.service';
 import { DialogService } from '../../services/dialog.service';
@@ -19,32 +19,12 @@ import { Response } from '../../interfaces/response.interface';
     ])
   ]
 })
-export class AuthComponent implements OnInit {
+export class AuthComponent {
 
   constructor(
-    private route: ActivatedRoute,
-    private router: Router,
     private authService: AuthService,
     private dialogService: DialogService
   ) {}
-
-  ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
-      const token = params['token'];
-
-      if (token) {
-        localStorage.setItem('authToken', token);
-        this.authService.profile().subscribe((response: Response<any>) => {
-          if (response.success) {
-            if (response.data.must_set_password) {
-              this.changePassword();
-            }
-          }
-        });
-        this.router.navigate(['/dashboard']);
-      }
-    });
-  }
 
   changePassword(): void {
     this.dialogService.changePassword().then((response: any) => {
