@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Carbon\Carbon;
-use App\Models\Activity;
 use App\Models\Location;
 use App\Models\Trip;
 use Illuminate\Http\Request;
@@ -149,81 +148,5 @@ class ActivityController extends Controller
             $activityToRemove->delete();
         }
         return $this->sendResponse(true, 'Actividades eliminadas del viaje con éxito', null);
-    }
-
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        $activities = Activity::all();
-        if ($activities->isEmpty()) {
-            return $this->sendResponse(false, 'The activities table is empty');
-        }
-        return $this->sendResponse(true, 'Activities successfully retrieved', $activities);
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        try {
-            $params = $request->validate([
-                'description' => 'required|string|max:200',
-                'day' => 'required|date',
-                'time_of_day' => 'nullable|in:morning, afternoon, evening',
-                'location_id' => 'required|exists:locations,id',
-                'trip_id' => 'required|exists:trips,id'
-            ]);
-        } catch (\Exception $e) {
-            return $this->sendResponse(false, 'Validation error', $e->getMessage(), 422);
-        }
-
-        $activity = Activity::create($params);
-        return $this->sendResponse(true, 'Activity successfully created', $activity, 201);
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(Activity $activity)
-    {
-        return $this->sendResponse(true, 'Activity successfully retrieved', $activity);
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Activity $activity)
-    {
-        try {
-            $params = $request->validate([
-                'description' => 'sometimes|string|max:200',
-                'day' => 'sometimes|date',
-                'time_of_day' => 'nullable|in:morning, afternoon, evening',
-                'location_id' => 'required|exists:locations,id',
-                'trip_id' => 'required|exists:trips,id'
-            ]);
-        } catch (\Exception $e) {
-            return $this->sendResponse(false, 'Validation error', $e->getMessage(), 422);
-        }
-
-        if (empty($params)) {
-            return $this->sendResponse(false, 'No data to update');
-        }
-
-        $activity->update($params);
-        $activity->refresh();
-        return $this->sendResponse(true, 'Activity successfully updated', $activity);
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Activity $activity)
-    {
-        $activity->delete();
-        return $this->sendResponse(true, 'Activity successfully deleted');
     }
 }

@@ -54,48 +54,4 @@ class PetController extends Controller
     public function getPetsFromTrip(Trip $trip) {
         return $this->sendResponse(true, 'Pets retrieved successfully', $trip->pets);
     }
-
-    /**
-     * Display a listing of the resource.
-     */
-    public function index() {
-        $pets = Pet::all();
-        if (!$pets) {
-            return $this->sendResponse(false, 'The pets table is empty');
-        }
-
-        return $this->sendResponse(true, 'Pets successfully retrieved', $pets);
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request) {
-        try {
-            $params = $request->validate([
-                'type' => 'required|in:dog,cat',
-                'trip_id' => 'required|integer|min:1|exists:trips,id',
-            ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return $this->sendResponse(false, 'Validation error', $e->errors(), 422);
-        }
-
-        $pet = Pet::create($params);
-        return $this->sendResponse(true, 'Pet successfully created', $pet, 201);
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(Pet $pet) {
-        return $this->sendResponse(true, 'Pet successfully retrieved', $pet);
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Pet $pet) {
-        $pet->delete();
-        return $this->sendResponse(true, 'Pet successfully deleted');
-    }
 }

@@ -16,7 +16,6 @@ class Pet extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'id',
         'type',
         'trip_id',
     ];

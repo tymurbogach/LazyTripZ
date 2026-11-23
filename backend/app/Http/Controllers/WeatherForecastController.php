@@ -3,9 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\WeatherForecastService;
-use Illuminate\Http\Request;
 use App\Models\Trip;
-use App\Models\WeatherForecast;
 
 class WeatherForecastController extends Controller
 {
@@ -60,51 +58,5 @@ class WeatherForecastController extends Controller
         $trip->save();
 
         return $this->sendResponse(true, 'Weather forecasts successfully updated for trip', $trip->last_weather_sync_at);
-    }
-
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        $weatherForecasts = WeatherForecast::all();
-        if (!$weatherForecasts) {
-            return $this->sendResponse(false, 'The weather forecasts table is empty');
-        }
-
-        return $this->sendResponse(true, 'Weather forecasts successfully retrieved', $weatherForecasts);
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(WeatherForecast $weatherForecast)
-    {
-        return $this->sendResponse(true, 'Weather forecast successfully retrieved', $weatherForecast);
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, WeatherForecast $weatherForecast)
-    {
-
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(WeatherForecast $weatherForecast)
-    {
-        $weatherForecast->delete();
-        return $this->sendResponse(true, 'Weather forecast successfully deleted');
     }
 }

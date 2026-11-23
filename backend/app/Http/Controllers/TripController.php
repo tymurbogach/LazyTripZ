@@ -9,19 +9,6 @@ use Carbon\Carbon;
 class TripController extends Controller
 {
     /**
-     * Display a listing of the resource.
-     */
-    public function index() {
-        $trips = Trip::all();
-
-        if ($trips->isEmpty()) {
-            return $this->sendResponse(false, 'The trips table is empty');
-        }
-
-        return $this->sendResponse(true, 'Trips successfully retrieved', $trips);
-    }
-
-    /**
      * Store a newly created resource in storage.
      */
     public function store(StoreTripRequest $request) {

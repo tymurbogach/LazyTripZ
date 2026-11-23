@@ -3,7 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\LocationController;
 use App\Http\Controllers\LocationTripController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\TripController;
@@ -39,7 +38,7 @@ Route::middleware('auth:api')->group(function () {
     });
 
     //------------------TRIP----------------
-    Route::apiResource('trips', TripController::class);
+    Route::apiResource('trips', TripController::class)->only(['store', 'show', 'update', 'destroy']);
 
     //------------------TRIP_USER----------------
     Route::prefix('user')->controller(TripUserController::class)->group(function () {
@@ -55,7 +54,6 @@ Route::middleware('auth:api')->group(function () {
     });
 
     //------------------PET----------------
-    Route::apiResource('pets', PetController::class);
     Route::prefix('trip')->middleware('trip.permission:member')->controller(PetController::class)->group(function () {
         Route::post('/{trip}/pets', 'addPetsToTrip');
         Route::delete('/{trip}/pets', 'removePetsFromTrip');
@@ -63,7 +61,7 @@ Route::middleware('auth:api')->group(function () {
     });
 
     //------------------RECOMMENDATION_TYPE----------------
-    Route::apiResource('recommendation_types', RecommendationTypeController::class);
+    Route::apiResource('recommendation_types', RecommendationTypeController::class)->only(['index', 'show']);
     Route::prefix('trip')->middleware('trip.permission:member')->controller(RecommendationTypeController::class)->group(function () {
         Route::get('{trip}/recommendation_types', 'getRecommendationTypesFromTrip');
     });
@@ -82,11 +80,7 @@ Route::middleware('auth:api')->group(function () {
         Route::delete('{trip}/pet_recommendations', 'destroyAll');
     });
 
-    //------------------LOCATION----------------
-    Route::apiResource('locations', LocationController::class);
-
     //------------------ACTIVITY----------------
-    Route::apiResource('activities', ActivityController::class);
     Route::prefix('trip')->middleware('trip.permission:member')->controller(ActivityController::class)->group(function () {
         Route::get('{trip}/activities', 'getActivitiesFromTrip');
         Route::post('{trip}/activities', 'addActivitiesToTrip');
@@ -104,7 +98,6 @@ Route::middleware('auth:api')->group(function () {
     });
 
     //------------------WEATHER_FORECAST----------------
-    Route::apiResource('weather_forecasts', WeatherForecastController::class);
     Route::prefix('trip')->middleware('trip.permission:member')->controller(WeatherForecastController::class)->group(function () {
         Route::post('{trip}/weather_forecasts', 'addWeatherForecastsToTrip');
         Route::post('{trip}/weather_forecasts/refresh', 'updateWeatherForecastsToTrip');

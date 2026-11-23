@@ -6,6 +6,7 @@
 
 - Propósito: recuperar el proyecto de fin de curso, corregir lo roto e inseguro y dejarlo listo para seguir desarrollándolo.
 - Público: el propio autor y revisores técnicos externos. El repositorio es público y sirve de portfolio.
+- Contexto de producto (2026-11-23): el autor es junior y usará este repo para buscar trabajo. F12 debe redactar el README para reclutadores y técnicos; las soluciones de F03-F16 priorizan lo simple e idiomático sobre lo clever, para que el autor pueda explicar cada decisión en una entrevista.
 - Fuera de alcance por ahora: funciones nuevas de producto. Se deciden al terminar la limpieza (sección 6).
 
 ## 2. Estado actual
@@ -97,9 +98,9 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 | Fase | Título | Depende de | Estado |
 |------|--------|------------|--------|
-| F01 | Contención en producción (fuera del repo) | — | En curso |
+| F01 | Contención en producción (fuera del repo) | — | Completada con reserva |
 | F02 | Parches de dependencias | — | Completada |
-| F03 | Cerrar endpoints globales (IDOR) | F02 | Pendiente |
+| F03 | Cerrar endpoints globales (IDOR) | F02 | Completada |
 | F04 | Toma de cuenta y límites de intentos | F02 | Pendiente |
 | F05 | Funciones rotas del backend | F02 | Pendiente |
 | F06 | Miembros y datos personales | F03 | Pendiente |
@@ -116,13 +117,13 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 ### F01: Contención en producción
 
-- Estado: **En curso** (2026-11-22, autorizada por el usuario).
+- Estado: **Completada con reserva** (2026-11-22/23, autorizada por el usuario).
 - Hecho y verificado en la Pi (vía `pi-ts`, Tailscale):
-  - Contraseña restablecida de la cuenta que validaba `changeme`: usuario id 2 (única con `must_set_password=1`). `Hash::check('changeme')` vale para **0 cuentas** (verificado sobre todos los usuarios). El afectado debe entrar con Google.
-  - `secrets/pi.sops.env` editado con `homelab-secrets edit pi`: `GEMINI_MODEL=gemini-2.5-flash`; `homelab-secrets validate` pasa. Commit firmado del submódulo **pendiente**: `.git/modules/secrets/objects` tiene permisos que impiden `git add` (investigando).
-  - Compose de la Pi (`homelab` local): `LOG_CHANNEL: stderr` añadido a backend y worker; `docker compose config -q` OK; línea en `pi/README.md`. Pendiente: commit homelab, apply en la Pi (scp + `up -d`) y truncar el log de 68 MB.
-- Pendiente de decisión del usuario: `homelab-secrets publish` (push a GitHub). El timer `homelab-secrets-sync.timer` de la Pi regenera `stacks/.env` desde GitHub cada ~5 min, así que el cambio de modelo solo persiste si se publica; el agente de la Pi lo aplica él solo tras el push.
-- Aceptación restante: `config('services.gemini.model')` en producción = `gemini-2.5-flash`; una generación real crea filas; log < 1 MB.
+  - Contraseña restablecida de la cuenta que validaba `changeme` (usuario id 2, única con `must_set_password=1`). `Hash::check('changeme')` vale para **0 cuentas**, verificado sobre todos los usuarios. El afectado debe entrar con Google.
+  - `secrets/pi.sops.env` con `GEMINI_MODEL=gemini-2.5-flash`; `homelab-secrets validate` OK; commit firmado `02a6c4e` en el submódulo **sin push** (decisión del usuario) y commit homelab `81c8810` (puntero + `LOG_CHANNEL` + línea en `pi/README.md`).
+  - Compose de la Pi aplicado por scp (md5 idéntico al local): `LOG_CHANNEL=stderr` activo en backend y worker, `docker compose config -q` OK, contenedores recreados y sanos, `config('log.default')` verificado.
+  - `laravel.log` truncado de 68 MB a 0.
+- Reserva: la Pi mantiene `gemini-2.0-flash` en `stacks/.env` porque el timer `homelab-secrets-sync` lo regenera desde GitHub cada ~5 min y el usuario decidió no publicar. Para activar la IA en producción: `git push origin main` dentro de `~/Projects/homelab/secrets`; la Pi aplica sola en ~5 min. Después verificar `config('services.gemini.model')` y que una generación real crea filas.
 
 ### F02: Parches de dependencias
 
@@ -132,18 +133,10 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 ### F03: Cerrar endpoints globales (IDOR)
 
-- Objetivo: que ningún recurso de un viaje sea accesible fuera de `/api/trip/{trip}/...`.
-- Tareas:
-  - [ ] Quitar los `apiResource` de `pets`, `locations`, `activities` y `weather_forecasts`, y los métodos que quedan muertos.
-  - [ ] `trips`: solo `store`, `show`, `update`, `destroy`. `recommendation_types`: solo `index` y `show`.
-  - [ ] Quitar `id` de `Pet::$fillable`.
-- Aceptación (tests de feature con dos usuarios):
-  - `GET /api/trips` responde 405 y `GET /api/user/trips` de un ajeno no contiene el viaje.
-  - `GET|POST /api/pets`, `DELETE /api/pets/{id}`, `GET /api/locations`, `GET /api/activities`, `GET /api/weather_forecasts` responden 404 o 405.
-  - `POST|PUT|DELETE /api/recommendation_types` responden 405.
-  - Los tests actuales de `TripAuthorizationTest` siguen verdes.
-- Riesgos: algún cliente externo (Postman) usa las rutas; se acepta.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-23). `routes/api.php`: `trips` solo `store|show|update|destroy`; `recommendation_types` solo `index|show`; sin `apiResource` globales de `pets`, `locations`, `activities` ni `weather_forecasts`. `LocationController` borrado entero (sin referencias); métodos muertos eliminados en 5 controllers; `id` fuera de `Pet::$fillable`. El frontend no usa ninguna ruta eliminada (grep verificado).
+- Tests: `GlobalEndpointsClosureTest` (13, escritos antes de la implementación por un escritor de tests independiente; 10 rojos → suite 21/21 verde). Gate orquestador: test 21 passed, `route:list` con 0 rutas globales, `ng build` OK (`logs/F03-gate.log`). Revisión: `VERDICT: OK`.
+- Higiene señalada por el revisor (menor, preexistente): `RecommendationController` y `PetRecommendationController` conservan CRUD muerto sin ruta; se retoma en F05. `pint --test` en rojo preexistente en todo el backend: F16 deberá incluir un reformat completo o acotar el check.
+- Commit: `F03: cierra endpoints globales y quita código muerto (IDOR)`.
 
 ### F04: Toma de cuenta y límites de intentos
 
@@ -272,6 +265,9 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 | Fase | Resultado | Verificación | Commit |
 |------|-----------|--------------|--------|
+| F01 | Producción: 0 cuentas validan 'changeme' (usuario id 2 restablecido); `LOG_CHANNEL=stderr` en backend y worker de la Pi; log 68 MB → 0 | Verificación en vivo por SSH (`pi-ts`). Reserva: la IA de producción espera el push de secrets del usuario (`02a6c4e` local) | Sin commit en este repo (homelab `81c8810`, secrets `02a6c4e`) |
+| F02 | `composer audit` y `npm audit` (prod, high) a 0; `php ^8.3`; `socialite ^5.0`; mayores transitivos vigilar en F05/F08 (guzzle 8, phpseclib 4) | Gate orquestador 4× exit 0; revisión `VERDICT: OK` | `F02: parchea dependencias y cierra avisos de seguridad` |
+| F03 | Endpoints globales cerrados; 321 líneas muertas fuera; `Pet` sin `id` en `$fillable` | 21/21 tests (13 nuevos de comportamiento); `route:list` limpio; revisión `VERDICT: OK` | `F03: cierra endpoints globales y quita código muerto (IDOR)` |
 
 ## 9. Siguiente acción recomendada
 
