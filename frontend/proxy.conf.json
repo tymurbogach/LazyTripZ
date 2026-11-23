@@ -4,7 +4,7 @@
     "secure": false,
     "changeOrigin": true
   },
-  "/auth": {
+  "/auth/google": {
     "target": "http://localhost:8000",
     "secure": false,
     "changeOrigin": true

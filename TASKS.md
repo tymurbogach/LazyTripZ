@@ -106,7 +106,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F06 | Miembros y datos personales | F03 | Completada |
 | F07 | Sesión: logout, expiración, intercambio Google | F04 | Completada |
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
-| F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Pendiente |
+| F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
 | F10 | Despliegue reproducible | F02 | Pendiente |
 | F11 | Cabeceras, CORS y proxy | F10 | Pendiente |
 | F12 | Documentación veraz e higiene | F03-F11 | Pendiente |
@@ -177,13 +177,10 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 ### F09: Frontend: rutas públicas, auth, proxy y tests reales
 
-- Objetivo: rutas públicas usables y una suite de frontend que pruebe comportamiento.
-- Tareas:
-  - [ ] Cabecera solo con sesión; el interceptor no redirige en rutas públicas ni en el 401 del login.
-  - [ ] Raíz a `/dashboard` con token; proxy dev solo para `/auth/google`.
-  - [ ] Specs reales de interceptor, guard y privacidad; borrar specs de scaffolding.
-- Aceptación: `/privacy` sin token muestra la página, no llama a `/api/user` y no redirige (spec y navegador); recargar `/auth/login` con `ng serve` muestra el login; `ng test` headless en verde.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-24). Interceptor: 401 sin redirigir en login ni en rutas públicas (`/privacy`, `/auth/*`); redirección y limpieza de token solo desde rutas privadas. Ruta `''` con `rootRedirectGuard` (dashboard con token, login sin). Cabecera oculta en rutas públicas y sin `profile()` sin token. Proxy de desarrollo: `/api`, `/auth/google`, `/storage` (la regla ancha `/auth` era la del 404 de Laravel al recargar el login). Pipeline de Karma arreglado de raíz: URLs raíz para imágenes, `weather-icons` vendorizado con fuentes autoalojadas (válido en build, serve y test). 33 specs de scaffolding borrados; quedan 4 specs reales (15 tests).
+- Gate orquestador: 58/58 backend, `ng build` OK, **`ng test` headless 15/15** (miembro del gate desde esta fase). Navegador real (Chrome + ng serve + backend :8010, sin token): `/privacy` renderiza con cero llamadas `/api/` y sin `app-header`; la recarga de `/auth/login` muestra el login; consola limpia. Revisión: `VERDICT: OK` (fix de Karma confirmado sin hacks; proxy verificado contra `routes/web.php`).
+- Menor, diferido: un spec del header usa solo `HttpTestingController.verify()` sin expectativa explícita; `showLayout` es `true` un instante en `/` antes de redirigir (sin parpadeo relevante).
+- Commit: `F09: rutas publicas, interceptor con criterio, proxy cerrado y tests reales`.
 
 ### F10: Despliegue reproducible
 
@@ -253,6 +250,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F06 | Último admin protegido en degradar/expulsar/salir; miembros y búsqueda minimizados (5 campos); privacidad veraz | 46/46 tests (11 nuevos); revisión `VERDICT: OK` | `F06: protege el ultimo admin y minimiza datos de miembros` |
 | F07 | Tokens de 7 días; logout por dispositivo; cookie cifrada de 60 s e intercambio POST de un solo uso; migración revoca tokens largos | 52/52 tests (6 nuevos); revisión `VERDICT: OK` | `F07: tokens de 7 dias, logout por dispositivo e intercambio unico` |
 | F08 | Fallos de Gemini visibles (jobs en `failed_jobs`, sin filas parciales ni duplicados); clima unificado con timeout y caché; fin del polling infinito | 58/58 tests (6 nuevos, `Http::fake`); revisión `VERDICT: OK` + reparación acotada | `F08: hace visibles los fallos de IA y clima sin duplicar datos` |
+| F09 | Interceptor con criterio, raíz con guard, cabecera solo con sesión, proxy cerrado, pipeline de Karma arreglado, specs reales (15) | 58/58 backend + `ng test` 15/15 + navegador real (privacy sin llamadas, recarga login OK); revisión `VERDICT: OK` | `F09: rutas publicas, interceptor con criterio, proxy cerrado y tests reales` |
 
 ## 9. Siguiente acción recomendada
 

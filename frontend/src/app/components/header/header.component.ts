@@ -37,6 +37,9 @@ export class HeaderComponent implements OnInit {
   }
 
   loadUserData() {
+    if (!localStorage.getItem('authToken')) {
+      return;
+    }
     this.authService.profile().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         this.userData = response.data;

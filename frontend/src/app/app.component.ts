@@ -28,12 +28,21 @@ export class AppComponent implements OnInit {
   constructor(private router: Router, private route: ActivatedRoute) {}
 
   ngOnInit(): void {
+    this.updateLayout(this.router.url);
     this.router.events.pipe(
       filter(e => e instanceof NavigationEnd)
     ).subscribe(() => {
-      // Definir rutas donde no mostrar header/sidebar
-      const noLayoutRoutes = ['/auth/login', '/auth/registro', '/auth/callback'];
-      this.showLayout = !noLayoutRoutes.includes(this.router.url);
+      this.updateLayout(this.router.url);
     });
+  }
+
+  private updateLayout(url: string): void {
+    // Definir rutas donde no mostrar header/sidebar
+    const path = url.split(/[?#]/)[0];
+    this.showLayout = !(
+      path === '/privacy' ||
+      path.startsWith('/privacy/') ||
+      path.startsWith('/auth')
+    );
   }
 }

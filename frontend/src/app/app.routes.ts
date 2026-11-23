@@ -8,8 +8,15 @@ import { MoreDetailsWeatherTripComponent } from './components/dashboard/trip/det
 import { ProfileComponent } from './components/profile/profile.component';
 import { RecommendationsComponent } from './components/recommendations/recommendations.component';
 import { authGuard } from './guards/auth.guard';
+import { rootRedirectGuard } from './guards/root-redirect.guard';
 
 export const routes: Routes = [
+    {
+        path: "",
+        pathMatch: "full",
+        canActivate: [rootRedirectGuard],
+        component: DashboardComponent
+    },
     {
         path: "auth",
         component: AuthComponent,
