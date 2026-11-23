@@ -105,7 +105,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F05 | Funciones rotas del backend | F02 | Completada |
 | F06 | Miembros y datos personales | F03 | Completada |
 | F07 | Sesión: logout, expiración, intercambio Google | F04 | Completada |
-| F08 | Fiabilidad de Gemini y OpenWeather | F05 | Pendiente |
+| F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Pendiente |
 | F10 | Despliegue reproducible | F02 | Pendiente |
 | F11 | Cabeceras, CORS y proxy | F10 | Pendiente |
@@ -170,14 +170,10 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 ### F08: Fiabilidad de Gemini y OpenWeather
 
-- Objetivo: que los fallos externos sean visibles y no dupliquen ni pierdan datos.
-- Tareas:
-  - [ ] `callGemini`: timeout, retry acotado, excepción en errores distintos de 429; `failed()` en ambos jobs.
-  - [ ] Idempotencia por tipo dentro de una transacción; descartar `pet_id` que no sea del viaje.
-  - [ ] Unificar `WeatherForecastService` y `WeatherSyncService`, con timeout y caché de geocodificación por localidad.
-  - [ ] UI: el polling termina con un mensaje cuando un tipo falla.
-- Aceptación (tests con `Http::fake`): 200 crea filas; 404 y 500 dejan el job en `failed_jobs` y sin filas parciales; repetir un job no duplica filas.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-24). `callGemini`: timeout 30 s, reintento solo en 429 (2, pausa 1 s), excepción en 404/500/red/JSON inválido, sin rutas silenciosas. Ambos jobs sin capturas, `failed()` con contexto, idempotencia por `(trip, tipo)` / `(trip, tipo, pet)` en transacción, y descarte de `pet_id` ajenos antes de llamar a Gemini (con filtro defensivo en inserción). Clima unificado en `WeatherForecastService` (único cliente con timeout 15 s, geocodificación cacheada 30 días SOLO en éxito) y `WeatherSyncService` borrado. UI: el polling del detalle de viaje termina con mensaje al fallar.
+- Tests: `RecommendationReliabilityTest` (6, con `Http::fake`; los de 404/500 procesan la cola real hasta agotar los 3 intentos y comprueban `failed_jobs`). Gate orquestador final: 58/58 (177 assertions), `ng build` OK (`logs/F08-gate-final.log`). Revisión: `VERDICT: OK` + ronda de reparación acotada (no cachear fallos de geocodificación, delegar `syncToLocationTrip`, cosmética).
+- Menor, diferido: el polling avisa del fallo total (0 filas tras la ventana), no del parcial por tipo (F14 puede sondear ambos endpoints); reintento 429 con `sleep(1)` en worker (aceptable en cola `database`); `backend/AGENTS.md` menciona `WeatherSyncService` (F12).
+- Commit: `F08: hace visibles los fallos de IA y clima sin duplicar datos`.
 
 ### F09: Frontend: rutas públicas, auth, proxy y tests reales
 
@@ -256,6 +252,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F05 | Editar viaje sin 500; `google_id`, `avatar_url`, `time_of_day`, config `frontend_url`; bypass de `password` en `PUT /api/user` cerrado; CRUD muerto fuera | 35/35 tests (7 nuevos); revisión `VERDICT: OK`; pendientes del revisor verificados | `F05: arregla funciones rotas del backend y bypass de password` |
 | F06 | Último admin protegido en degradar/expulsar/salir; miembros y búsqueda minimizados (5 campos); privacidad veraz | 46/46 tests (11 nuevos); revisión `VERDICT: OK` | `F06: protege el ultimo admin y minimiza datos de miembros` |
 | F07 | Tokens de 7 días; logout por dispositivo; cookie cifrada de 60 s e intercambio POST de un solo uso; migración revoca tokens largos | 52/52 tests (6 nuevos); revisión `VERDICT: OK` | `F07: tokens de 7 dias, logout por dispositivo e intercambio unico` |
+| F08 | Fallos de Gemini visibles (jobs en `failed_jobs`, sin filas parciales ni duplicados); clima unificado con timeout y caché; fin del polling infinito | 58/58 tests (6 nuevos, `Http::fake`); revisión `VERDICT: OK` + reparación acotada | `F08: hace visibles los fallos de IA y clima sin duplicar datos` |
 
 ## 9. Siguiente acción recomendada
 

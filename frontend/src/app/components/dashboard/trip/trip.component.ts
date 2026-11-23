@@ -49,6 +49,7 @@ export class TripComponent implements OnInit {
 
   public isLoading: boolean = false;
   public isGeneratingRecs: boolean = false;
+  public pollingError: string | null = null;
   public expand: boolean = false;
   public showActivities: boolean = false;
 
@@ -165,6 +166,7 @@ export class TripComponent implements OnInit {
   generateRecommendations() {
     if (this.isGeneratingRecs) return;
     this.isGeneratingRecs = true;
+    this.pollingError = null;
 
     this.recommendationService.getRecommendationTypes()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -241,6 +243,7 @@ export class TripComponent implements OnInit {
     if (this.pollTimer) clearInterval(this.pollTimer);
     let attempts = 0;
     const maxAttempts = 24; // 24 × 5s = 120s máximo
+    this.pollingError = null;
 
     this.pollTimer = setInterval(() => {
       attempts++;
@@ -251,6 +254,9 @@ export class TripComponent implements OnInit {
             clearInterval(this.pollTimer);
             this.pollTimer = null;
             this.isGeneratingRecs = false;
+            if (recs.length === 0) {
+              this.pollingError = 'No se pudieron generar las recomendaciones. Inténtalo de nuevo.';
+            }
             this.generationProgress = 100;
             this.stopProgressTimer();
             this.loadRecommendations();
@@ -261,6 +267,7 @@ export class TripComponent implements OnInit {
             clearInterval(this.pollTimer);
             this.pollTimer = null;
             this.isGeneratingRecs = false;
+            this.pollingError = 'No se pudieron generar las recomendaciones. Inténtalo de nuevo.';
             this.stopProgressTimer();
           }
         }

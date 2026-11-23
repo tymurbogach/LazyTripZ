@@ -10,7 +10,8 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Log;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class GenerateRecommendationsJob implements ShouldQueue
 {
@@ -35,17 +36,21 @@ class GenerateRecommendationsJob implements ShouldQueue
 
     /**
      * Execute the job.
+     *
+     * Sin capturas: si Gemini falla, la excepción sube y el job termina
+     * en failed_jobs tras agotar sus reintentos. La escritura es idempotente
+     * por (trip, tipo) dentro de una transacción para no duplicar filas.
      */
     public function handle(RecommendationService $service): void
     {
-        try {
-            $type_model = RecommendationType::where('name', $this->type)->first();
-            if (!$type_model) {
-                Log::error("Recommendation type '{$this->type}' not found in DB.");
-                return;
-            }
+        $type_model = RecommendationType::where('name', $this->type)->firstOrFail();
 
-            $recommendations = $service->generateRecommendations($this->locations, $type_model);
+        $recommendations = $service->generateRecommendations($this->locations, $type_model);
+
+        DB::transaction(function () use ($type_model, $recommendations) {
+            Recommendation::where('trip_id', $this->trip_id)
+                ->where('recommendation_type_id', $type_model->id)
+                ->delete();
 
             foreach ($recommendations as $item) {
                 Recommendation::create([
@@ -55,13 +60,18 @@ class GenerateRecommendationsJob implements ShouldQueue
                     'reason' => $item['motivo'],
                 ]);
             }
+        });
+    }
 
-        } catch (\Throwable $e) {
-            Log::error("Recommendation Job failed for type {$this->type}: " . $e->getMessage(), [
-                'trace' => $e->getTraceAsString(),
-            ]);
-            // Relanzar para que el Job falle y lo reintente
-            throw $e; 
-        }
+    /**
+     * Registra contexto útil cuando el job agota sus reintentos.
+     */
+    public function failed(\Throwable $e): void
+    {
+        Log::error('GenerateRecommendationsJob failed', [
+            'type' => $this->type,
+            'trip_id' => $this->trip_id,
+            'error' => $e->getMessage(),
+        ]);
     }
 }

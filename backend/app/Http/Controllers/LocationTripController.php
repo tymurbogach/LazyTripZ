@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\WeatherSyncService;
+use App\Services\WeatherForecastService;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use App\Models\Location;
@@ -128,7 +128,7 @@ class LocationTripController extends Controller
     /**
      * Update locations from trip (including weather sync).
      */
-    public function updateLocationsFromTrip(Request $request, Trip $trip, WeatherSyncService $weatherService)
+    public function updateLocationsFromTrip(Request $request, Trip $trip, WeatherForecastService $weatherService)
     {
         $params = $request->validate([
             'locations' => 'required|array|min:1',

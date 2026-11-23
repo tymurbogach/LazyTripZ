@@ -2,47 +2,94 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Carbon\Carbon;
 use App\Models\Location;
 use App\Models\LocationTrip;
 
-class WeatherForecastService 
+class WeatherForecastService
 {
-    public function getWeatherForecastFromApi(Location $location, $startDate, $endDate) {
-        $apiKey = config('services.openweather.key');
-        $apiUrl = config('services.openweather.url');
+    private const HTTP_TIMEOUT_SECONDS = 15;
+    private const GEO_CACHE_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 días: las coordenadas no cambian
 
-        $startDate = Carbon::parse($startDate)->startOfDay()->timestamp;
-        $endDate = Carbon::parse($endDate)->endOfDay()->timestamp;
+    /**
+     * Único cliente HTTP del servicio, siempre con timeout.
+     */
+    private function http()
+    {
+        return Http::timeout(self::HTTP_TIMEOUT_SECONDS);
+    }
 
+    private function apiUrl(): string
+    {
+        return rtrim((string) config('services.openweather.url'), '/');
+    }
+
+    private function apiKey(): string
+    {
+        return (string) config('services.openweather.key');
+    }
+
+    private function locationQuery(Location $location): string
+    {
         $qParts = array_filter([
             $location['locality'],
             $location['province'] ?? null,
             $location['country'] ?? null
         ]);
-        $q = implode(',', $qParts);
 
-        $geo = Http::get("$apiUrl/geo/1.0/direct", [
-            'q' => $q,
+        return implode(',', $qParts);
+    }
+
+    /**
+     * Geocodifica una localidad con caché: no repite búsquedas idénticas.
+     * Solo se cachean los aciertos: un fallo (red, 500, sin resultados) no
+     * se guarda para no dejar el viaje sin clima 30 días por un error
+     * transitorio; el próximo intento vuelve a preguntar a la API.
+     */
+    private function geocode(string $query): ?array
+    {
+        $key = 'weather:geocode:' . md5($query);
+        $cached = Cache::get($key);
+
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $geo = $this->http()->get($this->apiUrl() . '/geo/1.0/direct', [
+            'q' => $query,
             'limit' => 1,
-            'appid' => $apiKey,
+            'appid' => $this->apiKey(),
         ]);
 
         if (!$geo->successful() || empty($geo[0])) {
+            return null;
+        }
+
+        $coords = ['lat' => $geo[0]['lat'], 'lon' => $geo[0]['lon']];
+        Cache::put($key, $coords, self::GEO_CACHE_TTL_SECONDS);
+
+        return $coords;
+    }
+
+    public function getWeatherForecastFromApi(Location $location, $startDate, $endDate) {
+        $startDate = Carbon::parse($startDate)->startOfDay()->timestamp;
+        $endDate = Carbon::parse($endDate)->endOfDay()->timestamp;
+
+        $coords = $this->geocode($this->locationQuery($location));
+
+        if (!$coords) {
             return [
                 'success' => false,
                 'message' => 'No se han encontrado las coordenadas de ' . $location['locality']
             ];
         }
 
-        $lat = $geo[0]['lat'];
-        $lon = $geo[0]['lon'];
-
-        $weather = Http::get("$apiUrl/data/2.5/forecast", [
-            'lat' => $lat,
-            'lon' => $lon,
-            'appid' => $apiKey,
+        $weather = $this->http()->get($this->apiUrl() . '/data/2.5/forecast', [
+            'lat' => $coords['lat'],
+            'lon' => $coords['lon'],
+            'appid' => $this->apiKey(),
             'units' => 'metric',
             'lang' => 'es',
         ]);
@@ -58,7 +105,7 @@ class WeatherForecastService
             return $entry['dt'] >= $startDate && $entry['dt'] <= $endDate;
         })->values();
 
-        if (empty($dataWeather)) {
+        if ($dataWeather->isEmpty()) {
             return [
                 'success' => false, 
                 'message' => 'No existen previsiones de tiempo'
@@ -70,6 +117,15 @@ class WeatherForecastService
             'message' => 'Previsión del tiempo añadida a la localidad ' . $location['locality'],
             'data' => $dataWeather,
         ];
+    }
+
+    /**
+     * Equivalente a getWeatherForecastFromApi con la forma que usaba
+     * WeatherSyncService (ahora unificado aquí).
+     */
+    public function fetchForecast(Location $location, string $startDate, string $endDate): array
+    {
+        return $this->getWeatherForecastFromApi($location, $startDate, $endDate);
     }
 
     public function saveWeatherForecastToLocationTrip(LocationTrip $locationTrip, $dataWeather) {
@@ -94,5 +150,21 @@ class WeatherForecastService
 
         // 2.Uso la función save para guardar las nuevas
         return $this->saveWeatherForecastToLocationTrip($locationTrip, $dataWeather);
+    }
+
+    /**
+     * Equivalente a syncWeatherForecastToLocationTrip con la forma que usaba
+     * WeatherSyncService (ahora unificado aquí). Delega la persistencia para
+     * no duplicar el bucle delete+create.
+     */
+    public function syncToLocationTrip(LocationTrip $locationTrip, $weatherData): array
+    {
+        $result = $this->syncWeatherForecastToLocationTrip($locationTrip, $weatherData);
+
+        return [
+            'success' => $result['success'],
+            'message' => 'Weather forecasts synced',
+            'data' => collect($weatherData)->values()->all(),
+        ];
     }
 }

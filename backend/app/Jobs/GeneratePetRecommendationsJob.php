@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Pet;
 use App\Models\PetRecommendation;
 use App\Models\RecommendationType;
 use App\Services\RecommendationService;
@@ -10,7 +11,8 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Log;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class GeneratePetRecommendationsJob implements ShouldQueue
 {
@@ -32,32 +34,66 @@ class GeneratePetRecommendationsJob implements ShouldQueue
         $this->pets = $pets;
     }
 
+    /**
+     * Execute the job.
+     *
+     * Sin capturas: si Gemini falla, la excepción sube y el job termina
+     * en failed_jobs tras agotar sus reintentos. Los pet_id que no pertenecen
+     * al viaje se descartan antes de llamar a Gemini, sin error. La escritura
+     * es idempotente por (trip, tipo, mascota) dentro de una transacción.
+     */
     public function handle(RecommendationService $service): void
     {
-        try {
-            $type_model = RecommendationType::where('name', $this->type)->first();
-            if (!$type_model) {
-                Log::error("Recommendation type '{$this->type}' not found in DB.");
-                return;
-            }
-            $recommendations = $service->generatePetRecommendationsForEachPet($this->locations, $type_model, $this->pets);
+        $type_model = RecommendationType::where('name', $this->type)->firstOrFail();
+
+        $tripPetIds = Pet::where('trip_id', $this->trip_id)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        $pets = collect($this->pets)
+            ->filter(fn ($pet) => in_array((int) ($pet['id'] ?? 0), $tripPetIds, true))
+            ->values()
+            ->all();
+
+        if (empty($pets)) {
+            Log::warning('GeneratePetRecommendationsJob without valid pets for trip', [
+                'type' => $this->type,
+                'trip_id' => $this->trip_id,
+            ]);
+            return;
+        }
+
+        $recommendations = $service->generatePetRecommendationsForEachPet($this->locations, $type_model, $pets);
+
+        DB::transaction(function () use ($type_model, $tripPetIds, $recommendations) {
+            PetRecommendation::where('recommendation_type_id', $type_model->id)
+                ->whereIn('pet_id', $tripPetIds)
+                ->delete();
 
             foreach ($recommendations as $recommendation) {
-                foreach ($recommendation['pet_id'] as $pet_id) {
+                foreach ((array) ($recommendation['pet_id'] ?? []) as $pet_id) {
+                    if (!in_array((int) $pet_id, $tripPetIds, true)) {
+                        continue;
+                    }
                     PetRecommendation::create([
-                        'pet_id' => $pet_id,
+                        'pet_id' => (int) $pet_id,
                         'recommendation_type_id' => $type_model->id,
                         'recommendation' => $recommendation['recomendacion'],
                         'reason' => $recommendation['motivo'],
                     ]);
                 }
             }
-        } catch (\Throwable $e) {
-            Log::error("Pet Recommendation Job failed for type {$this->type}: " . $e->getMessage(), [
-                'trace' => $e->getTraceAsString(),
-            ]);
-            // Relanzar para que el Job falle y lo reintente
-            throw $e;
-        }
+        });
+    }
+
+    /**
+     * Registra contexto útil cuando el job agota sus reintentos.
+     */
+    public function failed(\Throwable $e): void
+    {
+        Log::error('GeneratePetRecommendationsJob failed', [
+            'type' => $this->type,
+            'trip_id' => $this->trip_id,
+            'pets' => $this->pets,
+            'error' => $e->getMessage(),
+        ]);
     }
 }

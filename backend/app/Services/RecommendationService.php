@@ -7,13 +7,16 @@ use Illuminate\Support\Facades\Log;
 
 class RecommendationService
 {
-    private function callGemini(string $prompt, array $responseSchema)
+    private const GEMINI_TIMEOUT_SECONDS = 30;
+    private const GEMINI_MAX_429_RETRIES = 2;
+
+    private function callGemini(string $prompt, array $responseSchema): array
     {
         $apiKey = config('services.gemini.key');
         $model  = config('services.gemini.model');
         $url    = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
-        $response = Http::post($url, [
+        $payload = [
             'systemInstruction' => [
                 'parts' => [['text' => 'Eres un asistente de viajes. Responde SIEMPRE con JSON puro siguiendo el schema indicado. Nunca añadas texto fuera del JSON.']],
             ],
@@ -25,18 +28,36 @@ class RecommendationService
                 'responseMimeType' => 'application/json',
                 'responseSchema'   => $responseSchema,
             ],
-        ]);
+        ];
 
-        if ($response->failed()) {
+        // Reintento acotado solo para 429 (rate limit). Cualquier otro fallo
+        // (404, 500, red, JSON inválido) lanza de inmediato para que el job
+        // falle y quede registrado en failed_jobs en lugar de un "DONE" vacío.
+        $attempt = 0;
+        while (true) {
+            try {
+                $response = Http::timeout(self::GEMINI_TIMEOUT_SECONDS)->post($url, $payload);
+            } catch (\Throwable $e) {
+                Log::error('Gemini request failed', ['error' => $e->getMessage()]);
+                throw new \RuntimeException('Gemini request failed: ' . $e->getMessage(), 0, $e);
+            }
+
+            if ($response->successful()) {
+                break;
+            }
+
             $status = $response->status();
+            if ($status === 429 && $attempt < self::GEMINI_MAX_429_RETRIES) {
+                $attempt++;
+                sleep(1);
+                continue;
+            }
+
             Log::error("Gemini API error [{$status}]", [
                 'status' => $status,
                 'body'   => $response->body(),
             ]);
-            if ($status === 429) {
-                throw new \RuntimeException("Gemini quota exceeded (429). Please check your API quota.");
-            }
-            return [];
+            throw new \RuntimeException("Gemini API error [{$status}].");
         }
 
         $content = $response['candidates'][0]['content']['parts'][0]['text'] ?? '';
@@ -46,7 +67,7 @@ class RecommendationService
 
         if (!is_array($json)) {
             Log::error('Respuesta de Gemini no es JSON válido', ['content' => $content]);
-            return [];
+            throw new \RuntimeException('Gemini response is not valid JSON.');
         }
 
         // Normalizar: si ya es array indexado lo devolvemos tal cual, si no lo envolvemos
