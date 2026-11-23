@@ -90,7 +90,22 @@ class TripUserController extends Controller
             return $this->sendResponse(false, 'Users not found');
         }
 
-        return $this->sendResponse(true, 'Users successfully retrieved', $users);
+        // Respuesta minimizada: solo datos identificativos y el permiso.
+        // Se mantiene `pivot.permission` porque la UI lo lee de ahí.
+        $members = $users->map(function ($user) {
+            return [
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'avatar_url' => $user->avatar_url,
+                'permission' => $user->pivot->permission,
+                'pivot' => [
+                    'permission' => $user->pivot->permission,
+                ],
+            ];
+        })->values();
+
+        return $this->sendResponse(true, 'Users successfully retrieved', $members);
     }
 
 
@@ -103,18 +118,38 @@ class TripUserController extends Controller
             'permission' => 'user'
         ]);
 
-        return $this->sendResponse(true, 'User successfully added to trip', $user);
+        // Respuesta minimizada, igual que en getUsersFromTrip.
+        $member = $trip->users()->where('user_id', $user->id)->first();
+
+        return $this->sendResponse(true, 'User successfully added to trip', [
+            'id' => $user->id,
+            'name' => $user->name,
+            'username' => $user->username,
+            'avatar_url' => $user->avatar_url,
+            'permission' => $member->pivot->permission,
+            'pivot' => [
+                'permission' => $member->pivot->permission,
+            ],
+        ]);
     }
 
 
     public function updatePermissionUserFromTrip(Request $request, Trip $trip, User $user) {
-        if (!$trip->users()->where('user_id', $user->id)->exists()) {
+        $member = $trip->users()->where('user_id', $user->id)->first();
+        if (!$member) {
             return $this->sendResponse(false, 'User not found in trip');
         }
 
         $params = $request->validate([
             'permission' => 'required|in:admin,user',
         ]);
+
+        if ($member->pivot->permission === 'admin'
+            && $params['permission'] === 'user'
+            && $this->tripWouldBeLeftWithoutAdmin($trip, $user->id)) {
+            return $this->sendResponse(false, 'El viaje debe conservar al menos un administrador', null, 422);
+        }
+
         $trip->users()->updateExistingPivot($user, [
             'permission' => $params['permission']
         ]);
@@ -124,8 +159,14 @@ class TripUserController extends Controller
 
 
     public function removeUserFromTrip(Trip $trip, User $user) {
-        if (!$trip->users()->where('user_id', $user->id)->exists()) {
+        $member = $trip->users()->where('user_id', $user->id)->first();
+        if (!$member) {
             return $this->sendResponse(false, 'User not found in trip');
+        }
+
+        if ($member->pivot->permission === 'admin'
+            && $this->tripWouldBeLeftWithoutAdmin($trip, $user->id)) {
+            return $this->sendResponse(false, 'No se puede expulsar al último administrador del viaje', null, 422);
         }
 
         $trip->users()->detach($user);
@@ -134,8 +175,14 @@ class TripUserController extends Controller
 
     public function exitUserFromTrip(Request $request, Trip $trip) {
         $user = $request->user();
-        if (!$trip->users()->where('user_id', $user->id)->exists()) {
+        $member = $trip->users()->where('user_id', $user->id)->first();
+        if (!$member) {
             return $this->sendResponse(false, 'User not found in trip');
+        }
+
+        if ($member->pivot->permission === 'admin'
+            && $this->tripWouldBeLeftWithoutAdmin($trip, $user->id)) {
+            return $this->sendResponse(false, 'No puedes salir del viaje porque eres su último administrador', null, 422);
         }
 
         if ($trip->users()->count() === 1) {
@@ -144,5 +191,16 @@ class TripUserController extends Controller
 
         $trip->users()->detach($user);
         return $this->sendResponse(true, 'User successfully exited from trip');
+    }
+
+    /**
+     * Indica si excluir a un miembro dejaría el viaje sin ningún admin.
+     */
+    private function tripWouldBeLeftWithoutAdmin(Trip $trip, int $excludedUserId): bool
+    {
+        return !$trip->users()
+            ->wherePivot('permission', 'admin')
+            ->wherePivot('user_id', '!=', $excludedUserId)
+            ->exists();
     }
 }

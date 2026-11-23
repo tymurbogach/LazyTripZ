@@ -103,7 +103,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F03 | Cerrar endpoints globales (IDOR) | F02 | Completada |
 | F04 | Toma de cuenta y límites de intentos | F02 | Completada |
 | F05 | Funciones rotas del backend | F02 | Completada |
-| F06 | Miembros y datos personales | F03 | Pendiente |
+| F06 | Miembros y datos personales | F03 | Completada |
 | F07 | Sesión: logout, expiración, intercambio Google | F04 | Pendiente |
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Pendiente |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Pendiente |
@@ -156,13 +156,10 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 ### F06: Miembros y datos personales
 
-- Objetivo: proteger la gestión de miembros y minimizar los datos expuestos.
-- Tareas:
-  - [ ] Rechazar degradar, expulsar o salir si el viaje queda sin admin.
-  - [ ] Búsqueda y lista de miembros devuelven solo `id`, `name`, `username`, `avatar_url` y `permission`.
-  - [ ] Texto de privacidad: frase de visibilidad (ya cierta tras F03) y frase de tokens de Google reformulada a lo real.
-- Aceptación (tests): degradar o expulsar al último admin da 422; la respuesta de miembros no contiene `email`, `number_phone`, `google_id` ni `must_set_password`.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-23). Guard de último admin en degradar/expulsar/salir (`tripWouldBeLeftWithoutAdmin` excluye al afectado: cubre autodegradación y caso de dos admins); lista, búsqueda y `addUserToTrip` (ampliación del orquestador durante la fase) devuelven solo `id`, `name`, `username`, `avatar_url`, `permission`; texto de privacidad con la frase de visibilidad cierta tras F03 y la frase de Google sin la afirmación falsa de tokens cifrados.
+- Tests: `MemberManagementTest` (11, de comportamiento). Gate orquestador: 46/46 (141 assertions), `ng build` OK (`logs/F06-gate.log`). Revisión: `VERDICT: OK` (guard sin off-by-one; frase de Google cierta contra el código, sin persistencia de tokens de Google; `users-trip` compatible con el shape duplicado).
+- Menor, diferido: mensaje "only user" inalcanzable tras el guard (cosmético); `User::$hidden` no oculta `email`/`google_id` (mitigado con mapeo explícito en las rutas de miembros; deuda si alguien devuelve el modelo crudo); duplicación `permission`+`pivot.permission` para no romper la UI (aplanar en F09).
+- Commit: `F06: protege el ultimo admin y minimiza datos de miembros`.
 
 ### F07: Sesión
 
@@ -263,6 +260,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F03 | Endpoints globales cerrados; 321 líneas muertas fuera; `Pet` sin `id` en `$fillable` | 21/21 tests (13 nuevos de comportamiento); `route:list` limpio; revisión `VERDICT: OK` | `F03: cierra endpoints globales y quita código muerto (IDOR)` |
 | F04 | Sin contraseñas conocidas: alta Google aleatoria, 403 con `must_set_password`, migración changeme, throttles, min 8 + confirmación | 28/28 tests (7 nuevos de comportamiento); revisión `VERDICT: OK`; hallazgo medio movido a F05 | `F04: cierra toma de cuenta y añade límites de intentos` |
 | F05 | Editar viaje sin 500; `google_id`, `avatar_url`, `time_of_day`, config `frontend_url`; bypass de `password` en `PUT /api/user` cerrado; CRUD muerto fuera | 35/35 tests (7 nuevos); revisión `VERDICT: OK`; pendientes del revisor verificados | `F05: arregla funciones rotas del backend y bypass de password` |
+| F06 | Último admin protegido en degradar/expulsar/salir; miembros y búsqueda minimizados (5 campos); privacidad veraz | 46/46 tests (11 nuevos); revisión `VERDICT: OK` | `F06: protege el ultimo admin y minimiza datos de miembros` |
 
 ## 9. Siguiente acción recomendada
 

@@ -76,7 +76,19 @@ class UserController extends Controller
             ->limit(3)
             ->get();
 
-        return $this->sendResponse(true, 'Users successfully retrieved', $users);
+        // Respuesta minimizada: solo datos identificativos.
+        // `permission` es null porque estos usuarios aún no son miembros.
+        $results = $users->map(function ($user) {
+            return [
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'avatar_url' => $user->avatar_url,
+                'permission' => null,
+            ];
+        })->values();
+
+        return $this->sendResponse(true, 'Users successfully retrieved', $results);
     }
 
     /**
