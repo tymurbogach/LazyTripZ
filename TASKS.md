@@ -107,7 +107,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F07 | Sesión: logout, expiración, intercambio Google | F04 | Completada |
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
-| F10 | Despliegue reproducible | F02 | Pendiente |
+| F10 | Despliegue reproducible | F02 | Completada |
 | F11 | Cabeceras, CORS y proxy | F10 | Pendiente |
 | F12 | Documentación veraz e higiene | F03-F11 | Pendiente |
 | F13 | Accesibilidad y UX | F09 | Pendiente |
@@ -184,14 +184,12 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 ### F10: Despliegue reproducible
 
-- Objetivo: que una instalación limpia con el stack de ejemplo funcione sin pasos ocultos.
-- Tareas:
-  - [ ] `deploy.sh`: backup con `mariadb-dump`, `passport:keys` si faltan, cliente personal si falta, `migrate --seed`, smoke `curl /up`.
-  - [ ] Compose de ejemplo: healthcheck en `db`, `depends_on` con `service_healthy`, entorno común para backend y queue, `LOG_CHANNEL=stderr`.
-  - [ ] README y AGENTS: paso `passport:client --personal`.
-- Aceptación: en una máquina limpia, `cp` de ejemplos + `./deploy.sh --no-pull` deja login y 23 tipos operativos y `/up` responde 200; una segunda ejecución es idempotente.
-- Riesgos: el compose de la Pi está en homelab. Trasladar los cambios allí es seguimiento con autorización aparte.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-23). `deploy.sh`: backup `mariadb-dump` a `backups/` (gitignorado), `passport:keys` tolerante, normalización de claves (`chown www-data` + 600/660; `passport:keys` las crea como root y Apache no podía leerlas), `migrate --seed --force`, cliente personal solo si falta (Passport 13: recuento por `grant_types like '%personal_access%'`), smoke `curl /up`. Compose de ejemplo: healthcheck de db, `depends_on service_healthy`, entorno común por ancla con `LOG_CHANNEL=stderr`, volumen `storage` completo (claves persistentes entre recreaciones). Ambos nginx con `resolver` + `proxy_pass` por variables (inmune al DNS caducado). `backend/.dockerignore` nuevo: el `COPY . .` horneaba las claves OAuth de desarrollo, el `.env` con secretos y el vendor local. Instalación documentada con `passport:client --personal` (README, README.es, AGENTS raíz).
+- Gate de integración (orquestador, logs `F10-*.log`): `down -v` → `cp` de ejemplos → `deploy.sh --no-pull` → EXIT 0; SPA en :8081; registro 201; login emite JWT RS256; 23 tipos por API; `--force-recreate` de backend y queue sin romper el login; segunda pasada idempotente (nothing to migrate, seeder con salto, cliente único, smoke 200). Suite backend 58/58 sin cambios; seeder ya era idempotente (sin cambios de código de aplicación).
+- Seis reparaciones durante el gate, todas verificadas y documentadas en los informes del escritor y del revisor (recuento Passport 13, permisos/propiedad de claves, volumen completo, .dockerignore, nombre de servicio del nginx interno del frontend —`lazytripz-backend`→`backend`—, resolver de nginx; más `.gitignore` raíz con `.env` y `docker-compose.yml`).
+- Revisión: `VERDICT: OK`.
+- Seguimiento (autorización aparte): el compose de la Pi usa nombres `lazytripz-*`; al re-desplegar la Pi con este repo hay que alinear nombres de servicio o montar una conf propia. El stack de ejemplo queda corriendo en :8081 para el gate de F11.
+- Commit: `F10: despliegue reproducible con backup, passport y smoke`.
 
 ### F11: Cabeceras, CORS y proxy
 
@@ -251,6 +249,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F07 | Tokens de 7 días; logout por dispositivo; cookie cifrada de 60 s e intercambio POST de un solo uso; migración revoca tokens largos | 52/52 tests (6 nuevos); revisión `VERDICT: OK` | `F07: tokens de 7 dias, logout por dispositivo e intercambio unico` |
 | F08 | Fallos de Gemini visibles (jobs en `failed_jobs`, sin filas parciales ni duplicados); clima unificado con timeout y caché; fin del polling infinito | 58/58 tests (6 nuevos, `Http::fake`); revisión `VERDICT: OK` + reparación acotada | `F08: hace visibles los fallos de IA y clima sin duplicar datos` |
 | F09 | Interceptor con criterio, raíz con guard, cabecera solo con sesión, proxy cerrado, pipeline de Karma arreglado, specs reales (15) | 58/58 backend + `ng test` 15/15 + navegador real (privacy sin llamadas, recarga login OK); revisión `VERDICT: OK` | `F09: rutas publicas, interceptor con criterio, proxy cerrado y tests reales` |
+| F10 | Deploy reproducible: backup, claves Passport con dueño/permisos correctos, seed idempotente, smoke /up, .dockerignore, nginx con resolver; 6 reparaciones verificadas | Integración real: down -v → deploy EXIT 0, login RS256, 23 tipos, force-recreate sin romper login, segunda pasada idempotente; revisión `VERDICT: OK` | `F10: despliegue reproducible con backup, passport y smoke` |
 
 ## 9. Siguiente acción recomendada
 

@@ -1,0 +1,24 @@
+# El historial git nunca entra en la imagen: contexto más pequeño y sin metadatos.
+.git
+
+# El .env local lleva secretos reales: la imagen solo usa el .env del despliegue.
+# (.env.example se conserva: no tiene secretos y sirve de referencia.)
+.env
+
+# Stubs de desarrollo del IDE: solo los usa el editor local, no el runtime.
+_ide_helper.php
+_ide_helper_models.php
+
+# Caché y configuración de PHPUnit más la suite: solo hacen falta para `php artisan test`.
+.phpunit.result.cache
+phpunit.xml
+tests
+
+# El vendor local es de desarrollo: taparía el vendor limpio de `composer install --no-dev`.
+vendor
+
+# Claves de firma OAuth de desarrollo: cada despliegue genera las suyas con passport:keys.
+storage/oauth-*.key
+
+# Contenido de los logs, no el directorio: Laravel necesita la estructura al arrancar.
+storage/logs/*.log

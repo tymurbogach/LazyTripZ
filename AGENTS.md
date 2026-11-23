@@ -43,6 +43,7 @@ php artisan passport:keys     # imprescindible: sin claves, el guard api falla
 sudo mariadb -e "CREATE DATABASE projectbackend; CREATE USER 'laravel'@'localhost' IDENTIFIED BY 'password'; GRANT ALL PRIVILEGES ON projectbackend.* TO 'laravel'@'localhost'; FLUSH PRIVILEGES;"
 
 php artisan migrate --seed
+php artisan passport:client --personal --provider=users  # imprescindible: sin cliente personal, el login falla
 php artisan serve
 ```
 

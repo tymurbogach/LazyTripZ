@@ -2,3 +2,8 @@
 *:Zone.Identifier
 .DS_Store
 Thumbs.db
+# Backups locales de deploy.sh (volcados de la BD, no versionar)
+backups/
+# Stack local de deploy.sh: cp de los ejemplos; el .env lleva secretos reales
+.env
+docker-compose.yml

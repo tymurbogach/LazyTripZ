@@ -5,9 +5,32 @@
 #
 # Las rutas son relativas a la raíz del repositorio.
 
+# Entorno común de los servicios Laravel (backend y queue).
+x-laravel-env: &laravel-env
+  APP_ENV: production
+  APP_DEBUG: false
+  APP_KEY: ${APP_KEY}
+  DB_CONNECTION: mariadb
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_DATABASE: ${DB_DATABASE}
+  DB_USERNAME: ${DB_USERNAME}
+  DB_PASSWORD: ${DB_PASSWORD}
+  QUEUE_CONNECTION: database
+  LOG_CHANNEL: stderr
+  GEMINI_API_KEY: ${GEMINI_API_KEY}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+  OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY}
+  OPENWEATHER_API_URL: ${OPENWEATHER_API_URL}
+
 services:
   db:
     image: mariadb:11
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      retries: 15
+      start_period: 30s
     environment:
       MYSQL_DATABASE: ${DB_DATABASE}
       MYSQL_USER: ${DB_USERNAME}
@@ -23,21 +46,8 @@ services:
     build:
       context: ./backend
     environment:
-      APP_ENV: production
-      APP_DEBUG: false
-      APP_KEY: ${APP_KEY}
+      <<: *laravel-env
       APP_URL: ${APP_URL}
-      DB_CONNECTION: mariadb
-      DB_HOST: db
-      DB_PORT: 3306
-      DB_DATABASE: ${DB_DATABASE}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      QUEUE_CONNECTION: database
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
-      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY}
-      OPENWEATHER_API_URL: ${OPENWEATHER_API_URL}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
@@ -46,9 +56,12 @@ services:
       SESSION_DOMAIN: ${SESSION_DOMAIN}
       SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-true}
     volumes:
-      - storage:/var/www/html/storage/app/public
+      # storage completo (no solo app/public): las claves oauth-*.key viven en
+      # storage/ y con el montaje parcial se perderían al recrear el contenedor.
+      - storage:/var/www/html/storage
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - internal
@@ -58,24 +71,15 @@ services:
       context: ./backend
     command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=120"]
     environment:
-      APP_ENV: production
-      APP_KEY: ${APP_KEY}
-      DB_CONNECTION: mariadb
-      DB_HOST: db
-      DB_PORT: 3306
-      DB_DATABASE: ${DB_DATABASE}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      QUEUE_CONNECTION: database
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
-      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY}
-      OPENWEATHER_API_URL: ${OPENWEATHER_API_URL}
+      <<: *laravel-env
     volumes:
-      - storage:/var/www/html/storage/app/public
+      # storage completo (no solo app/public): ver backend.
+      - storage:/var/www/html/storage
     depends_on:
-      - db
-      - backend
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_started
     restart: unless-stopped
     networks:
       - internal

@@ -97,6 +97,7 @@ cp .env.example .env
 php artisan key:generate
 php artisan passport:keys      # claves de firma OAuth2 — imprescindible
 php artisan migrate --seed
+php artisan passport:client --personal --provider=users  # cliente de acceso personal — sin él, el login falla
 ```
 
 Añade tus claves de API al `.env` (ambas tienen plan gratuito):
@@ -134,12 +135,14 @@ cp docker/.env.example .env      # rellena los valores reales
 ./deploy.sh
 ```
 
-`deploy.sh` construye las imágenes, levanta el stack, espera a MariaDB, ejecuta las migraciones
-y cachea configuración y rutas. Con `./deploy.sh --no-pull` reconstruye sin tocar git, o usa
-`docker compose` directamente si lo prefieres.
+`deploy.sh` construye las imágenes, levanta el stack, espera a MariaDB, vuelca la base de
+datos en `backups/`, genera las claves de Passport y el cliente personal si faltan, ejecuta
+`migrate --seed` y cachea configuración y rutas, y al final comprueba `/up`. Con
+`./deploy.sh --no-pull` reconstruye sin tocar git, o usa `docker compose` directamente si lo
+prefieres.
 
-nginx expone todo en un único origen (`:8081`) y enruta `/api`, `/auth` y `/storage` a Laravel
-y el resto al build de Angular.
+nginx expone todo en un único origen (`:8081`) y enruta `/api`, `/auth`, `/up` y `/storage` a
+Laravel y el resto al build de Angular.
 
 ---
 
