@@ -85,28 +85,6 @@ class RecommendationController extends Controller
         return $this->sendResponse(true, 'Las recomendaciones se están generando. Serán visibles en cuanto estén listas.');
     }
 
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        $recommendations = Recommendation::all();
-
-        if ($recommendations->isEmpty()) {
-            return $this->sendResponse(false, 'The recommendations table is empty');
-        }
-
-        return $this->sendResponse(true, 'Recommendations successfully retrieved', $recommendations);
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Recommendation $recommendation) {
-        $recommendation->delete();
-        return $this->sendResponse(true, 'Recommendation successfully deleted');
-    }
-
     public function destroyAll($tripId) {
         Recommendation::where('trip_id', $tripId)->delete();
         return $this->sendResponse(true, 'Recomendaciones eliminadas');

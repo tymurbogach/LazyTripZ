@@ -49,7 +49,7 @@ export class AuthComponent implements OnInit {
   changePassword(): void {
     this.dialogService.changePassword().then((response: any) => {
       if (response.success && response.data) {
-        this.authService.changePassword(response.data).subscribe({
+        this.authService.changePassword(response.data.password, response.data.confirmation).subscribe({
           next: (response: Response<any>) => {
               if (response.success) {
                 this.dialogService.success('Contraseña cambiada');

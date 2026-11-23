@@ -11,7 +11,7 @@ class UpdateTripRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +22,11 @@ class UpdateTripRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'name' => 'sometimes|string|max:32',
+            'adults' => 'sometimes|integer|min:1',
+            'children' => 'sometimes|integer|min:0',
+            'transport' => 'nullable|array',
+            'transport.*' => 'in:bicycle,car,bus,train,subway,plane,ship',
         ];
     }
 }

@@ -26,7 +26,6 @@ class UserController extends Controller
             $params = $request->validate([
                 'name' => 'string|max:32',
                 'email' => 'email|max:32|unique:users',
-                'password' => 'string|min:4',
                 'number_phone' => 'string|max:16|unique:users',
                 'username' => 'string|max:32|unique:users',
             ]);

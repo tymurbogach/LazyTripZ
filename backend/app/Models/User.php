@@ -29,6 +29,7 @@ class User extends Authenticatable
         'number_phone',
         'username',
         'avatar',
+        'google_id',
         'must_set_password'
     ];
 
@@ -68,6 +69,10 @@ class User extends Authenticatable
     }
 
     public function getAvatarUrlAttribute() {
+        if (!$this->avatar) {
+            return null;
+        }
+
         return url('storage/' . $this->avatar);
     }
 }

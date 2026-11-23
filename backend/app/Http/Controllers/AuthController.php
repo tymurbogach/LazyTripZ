@@ -228,13 +228,13 @@ class AuthController extends Controller
                 'Lax'                   // sameSite
             );
 
-            $frontendUrl = rtrim(env('FRONTEND_URL', 'http://localhost:4200'), '/');
+            $frontendUrl = rtrim(config('app.frontend_url'), '/');
             return redirect("{$frontendUrl}/auth/callback")
                 ->withCookie($cookie);
 
         } catch (\Throwable $e) {
             \Log::error('Google OAuth failed: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-            $frontendUrl = rtrim(env('FRONTEND_URL', 'http://localhost:4200'), '/');
+            $frontendUrl = rtrim(config('app.frontend_url'), '/');
             return redirect("{$frontendUrl}/auth/err?err=googleAuthFailed");
         }
     }

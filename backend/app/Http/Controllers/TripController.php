@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTripRequest;
+use App\Http\Requests\UpdateTripRequest;
 use App\Models\Trip;
 use Carbon\Carbon;
 
@@ -36,20 +37,9 @@ class TripController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Trip $trip) {
+    public function update(UpdateTripRequest $request, Trip $trip) {
         $this->authorize('update', $trip);
-        try {
-            $params = $request->validate([
-                'name' => 'nullable|string|max:32',
-                'adults' => 'nullable|integer|min:1',
-                'children' => 'nullable|integer|min:0',
-                'transport' => 'nullable|array',
-                'transport.*' => 'in:bicycle,car,bus,train,subway,plane,ship',
-                'last_weather_sync_at' => 'nullable|date',
-            ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return $this->sendResponse(false, 'Validation error', $e->errors(), 422);
-        }
+        $params = $request->validated();
 
         if (empty($params)) {
             return $this->sendResponse(false, 'No data to update');

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\GeneratePetRecommendationsJob;
-use App\Models\PetRecommendation;
 use App\Models\RecommendationType;
 use App\Models\Trip;
 use Illuminate\Http\Request;
@@ -132,47 +131,6 @@ class PetRecommendationController extends Controller
         return $this->sendResponse(true, 'Las recomendaciones sobre mascotas se están generando. Serán visibles en cuanto estén listas.');
     }
     
-    /**
-     * Display a listing of the resource.
-     */
-    public function index() {
-        $pet_recommendations = PetRecommendation::all();
-        if (!$pet_recommendations) {
-            return $this->sendResponse(false, 'The pet recommendations table is empty');
-        }
-
-        return $this->sendResponse(true, 'Pet recommendations successfully retrieved', $pet_recommendations);
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request) {
-
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(PetRecommendation $pet_recommendation) {
-        return $this->sendResponse(true, 'Pet recommendation successfully retrieved', $pet_recommendation);
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, PetRecommendation $pet_recommendation) {
- 
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(PetRecommendation $pet_recommendation) {
-        $pet_recommendation->delete();
-        return $this->sendResponse(true, 'Pet recommendation successfully deleted');
-    }
-
     public function destroyAll($tripId){
         $trip = Trip::with('pets.petRecommendations')->findOrFail($tripId);
         foreach ($trip->pets as $pet) {

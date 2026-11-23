@@ -61,7 +61,26 @@ class ActivityController extends Controller
         return $this->sendResponse(true, 'Actividades del viaje obtenidas con éxito', $activities);
     }
 
+    // Recorta los espacios de time_of_day antes de validar: la UI puede
+    // enviar el valor con espacios y el in: lo rechazaría.
+    private function trimTimeOfDay(Request $request) {
+        $activities = $request->input('activities');
+        if (!is_array($activities)) {
+            return;
+        }
+
+        foreach ($activities as $i => $activity) {
+            if (is_array($activity) && isset($activity['time_of_day']) && is_string($activity['time_of_day'])) {
+                $activities[$i]['time_of_day'] = trim($activity['time_of_day']);
+            }
+        }
+
+        $request->merge(['activities' => $activities]);
+    }
+
     public function addActivitiesToTrip(Request $request, Trip $trip) {
+        $this->trimTimeOfDay($request);
+
         try {
             $params = $request->validate([
                 'activities' => 'required|array',
@@ -93,6 +112,8 @@ class ActivityController extends Controller
     }
 
     public function updateActivitiesFromTrip(Request $request, Trip $trip) {
+        $this->trimTimeOfDay($request);
+
         try {
             $params = $request->validate([
                 'activities' => 'required|array',

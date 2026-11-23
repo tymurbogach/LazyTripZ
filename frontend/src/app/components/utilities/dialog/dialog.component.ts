@@ -19,9 +19,11 @@ export class DialogComponent {
   ) {}
 
   onConfirm(): void {
-    this.dialogRef.close({ 
-      success: true, 
-      data: this.password ? this.password : null
+    this.dialogRef.close({
+      success: true,
+      data: this.data.setPassword
+        ? { password: this.password, confirmation: this.confirmPassword }
+        : (this.password ? this.password : null)
     });
   }
 

@@ -102,7 +102,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F02 | Parches de dependencias | — | Completada |
 | F03 | Cerrar endpoints globales (IDOR) | F02 | Completada |
 | F04 | Toma de cuenta y límites de intentos | F02 | Completada |
-| F05 | Funciones rotas del backend | F02 | Pendiente |
+| F05 | Funciones rotas del backend | F02 | Completada |
 | F06 | Miembros y datos personales | F03 | Pendiente |
 | F07 | Sesión: logout, expiración, intercambio Google | F04 | Pendiente |
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Pendiente |
@@ -148,14 +148,11 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 
 ### F05: Funciones rotas del backend
 
-- Objetivo: que ninguna acción de la UI termine en 500.
-- Tareas:
-  - [ ] `TripController::update` con `UpdateTripRequest`; `last_weather_sync_at` fuera de los campos editables.
-  - [ ] Regla `text` a `string|max:2000`; `icon` en `RecommendationType::$fillable`; `google_id` en `User::$fillable`.
-  - [ ] `time_of_day` sin espacios; `avatar_url` nulo sin avatar; nueva clave `app.frontend_url` en `config/app.php` y `AuthController` la usa en lugar de `env('FRONTEND_URL')`.
-- Aceptación (tests): `PUT /api/trips/{id}` de un admin da 200 y persiste; `time_of_day=afternoon` válido en todas las rutas; `avatar_url` es `null` sin avatar; un usuario Google nuevo guarda `google_id` en el primer login.
-- Riesgos: ninguno material.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-23). `TripController::update` tipado con `UpdateTripRequest` (sin `last_weather_sync_at`, usa `validated()`); `PUT /api/user` ya no acepta ni persiste `password` (hallazgo medio de la revisión de F04); `google_id` en `User::$fillable`; `avatar_url` null sin avatar; `icon` en `RecommendationType::$fillable`; `time_of_day` recortado; clave `app.frontend_url` en config y `AuthController` sin `env()` directo (grep: 0 restantes en `app/`); CRUD muerto borrado en los dos controllers de recomendaciones; `changePassword` con firma de dos campos end-to-end.
+- Nota: la tarea "regla `text` a `string|max:2000`" no se hizo porque su premisa era falsa: no existe regla `text` en el código; el diario ya valida `description` con `min:10|max:1000`, coherente con la UI. Verificado por el orquestador y la revisión.
+- Tests: `BrokenBackendFixesTest` (7, de comportamiento, `Socialite::fake` sin red; pre-fix 5 rojos → post-fix 7 verdes). Gate orquestador: 35/35, `route:list` sin referencias a métodos borrados, `ng build` OK (`logs/F05-gate.log`). Revisión: `VERDICT: OK`; pendientes del revisor verificados por el orquestador (greps de `FRONTEND_URL`, reglas de texto, columna `icon`; el frontend de edición ignora el cuerpo del error, sin regresión por el formato 422).
+- Deuda para F09: tipado estricto de `dialog.service.ts` (`data` como objeto en el flujo setPassword, llamadores con `any`).
+- Commit: `F05: arregla funciones rotas del backend y bypass de password`.
 
 ### F06: Miembros y datos personales
 
@@ -265,6 +262,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F02 | `composer audit` y `npm audit` (prod, high) a 0; `php ^8.3`; `socialite ^5.0`; mayores transitivos vigilar en F05/F08 (guzzle 8, phpseclib 4) | Gate orquestador 4× exit 0; revisión `VERDICT: OK` | `F02: parchea dependencias y cierra avisos de seguridad` |
 | F03 | Endpoints globales cerrados; 321 líneas muertas fuera; `Pet` sin `id` en `$fillable` | 21/21 tests (13 nuevos de comportamiento); `route:list` limpio; revisión `VERDICT: OK` | `F03: cierra endpoints globales y quita código muerto (IDOR)` |
 | F04 | Sin contraseñas conocidas: alta Google aleatoria, 403 con `must_set_password`, migración changeme, throttles, min 8 + confirmación | 28/28 tests (7 nuevos de comportamiento); revisión `VERDICT: OK`; hallazgo medio movido a F05 | `F04: cierra toma de cuenta y añade límites de intentos` |
+| F05 | Editar viaje sin 500; `google_id`, `avatar_url`, `time_of_day`, config `frontend_url`; bypass de `password` en `PUT /api/user` cerrado; CRUD muerto fuera | 35/35 tests (7 nuevos); revisión `VERDICT: OK`; pendientes del revisor verificados | `F05: arregla funciones rotas del backend y bypass de password` |
 
 ## 9. Siguiente acción recomendada
 

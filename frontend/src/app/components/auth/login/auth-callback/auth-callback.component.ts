@@ -32,7 +32,7 @@ export class AuthCallbackComponent implements OnInit {
             if (userResp.success && userResp.data?.must_set_password) {
               this.dialogService.changePassword().then((res: any) => {
                 if (res.success && res.data) {
-                  this.authService.changePassword(res.data).subscribe();
+                  this.authService.changePassword(res.data.password, res.data.confirmation).subscribe();
                 }
               });
             }

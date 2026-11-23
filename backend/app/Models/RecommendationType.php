@@ -13,6 +13,7 @@ class RecommendationType extends Model
         'name',
         'prompt_template',
         'label',
+        'icon',
         'category'
     ];
 
