@@ -32,4 +32,8 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' \
     && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' \
         /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 
+# Endurecimiento PHP sin cambio de comportamiento: oculta la versión en
+# `X-Powered-By` y evita volcar errores al cliente (siguen en el log).
+RUN printf 'expose_php=Off\ndisplay_errors=Off\n' > /usr/local/etc/php/conf.d/zz-expose.ini
+
 EXPOSE 80

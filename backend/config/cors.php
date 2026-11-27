@@ -19,7 +19,8 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    // CORS acotado al frontend propio (vacío si FRONTEND_URL no está definido).
+    'allowed_origins' => array_values(array_filter([env('FRONTEND_URL')])),
 
     'allowed_origins_patterns' => [],
 
