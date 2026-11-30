@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Carbon\Carbon;
 use App\Models\Location;
@@ -23,7 +24,14 @@ class WeatherForecastService
 
     private function apiUrl(): string
     {
-        return rtrim((string) config('services.openweather.url'), '/');
+        $url = rtrim((string) config('services.openweather.url'), '/');
+        // Compatibilidad con secretos antiguos que guardan la ruta completa:
+        // el servicio ya añade /geo/... y /data/..., así que la base es el host.
+        if (str_ends_with($url, '/data/2.5')) {
+            $url = rtrim(substr($url, 0, -strlen('/data/2.5')), '/');
+        }
+
+        return $url;
     }
 
     private function apiKey(): string
@@ -106,9 +114,14 @@ class WeatherForecastService
         })->values();
 
         if ($dataWeather->isEmpty()) {
+            // Sin previsión para esas fechas (normal si el viaje queda más
+            // allá de los ~5 días que cubre el pronóstico): no es un error
+            // de la API, así que se marca para no contarlo como fallo.
             return [
-                'success' => false, 
-                'message' => 'No existen previsiones de tiempo'
+                'success' => false,
+                'out_of_range' => true,
+                'message' => 'Aún no hay previsión para las fechas de ' . $location['locality']
+                    . ': el pronóstico solo cubre los próximos 5 días',
             ];
         }
 
@@ -145,11 +158,17 @@ class WeatherForecastService
     }
 
     public function syncWeatherForecastToLocationTrip(LocationTrip $locationTrip, $dataWeather) {
-        // 1.Elimino previsiones antiguas
-        $locationTrip->weatherForecasts()->delete();
+        // Reemplazo atómico: borrar e insertar en una transacción para no
+        // duplicar filas si el segundo guardado repite el primero. Se devuelve
+        // lo que devuelve la transacción: sin este return, quien llama recibe
+        // null y leer ['success'] rompe con 500.
+        return DB::transaction(function () use ($locationTrip, $dataWeather) {
+            // 1.Elimino previsiones antiguas
+            $locationTrip->weatherForecasts()->delete();
 
-        // 2.Uso la función save para guardar las nuevas
-        return $this->saveWeatherForecastToLocationTrip($locationTrip, $dataWeather);
+            // 2.Uso la función save para guardar las nuevas
+            return $this->saveWeatherForecastToLocationTrip($locationTrip, $dataWeather);
+        });
     }
 
     /**

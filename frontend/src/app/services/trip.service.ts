@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
-import { Activity, Pet, Response, Trip, WeatherForecastDay, TripLocation, TripCreationDTO, TripLocationDTO } from '../interfaces/response.interface';
+import { Activity, Pet, Response, Trip, TripLocation, TripCreationDTO, TripLocationDTO, UpdateLocationsResult, WeatherRefreshResult, WeatherSaveResult } from '../interfaces/response.interface';
 
 @Injectable({
   providedIn: 'root'
@@ -102,8 +102,8 @@ export class TripService {
   /**
    * Actualiza todas las ubicaciones de un viaje.
    */
-  updateLocationsTrip(id: number, data: any): Observable<TripLocation> {
-    return this.http.put<TripLocation>(`${this.serverUrl}/api/trip/${id}/locations`, data);
+  updateLocationsTrip(id: number, data: { locations: TripLocationDTO[] }): Observable<Response<UpdateLocationsResult>> {
+    return this.http.put<Response<UpdateLocationsResult>>(`${this.serverUrl}/api/trip/${id}/locations`, data);
   }
 
   /**
@@ -120,15 +120,15 @@ export class TripService {
   /**
    * Genera las previsiones del tiempo para todas las ubicaciones del viaje.
    */
-  generateWeatherForecastsTrip(id: number): Observable<WeatherForecastDay> {
-    return this.http.post<WeatherForecastDay>(`${this.serverUrl}/api/trip/${id}/weather_forecasts`, {});
+  generateWeatherForecastsTrip(id: number): Observable<Response<WeatherSaveResult>> {
+    return this.http.post<Response<WeatherSaveResult>>(`${this.serverUrl}/api/trip/${id}/weather_forecasts`, {});
   }
 
   /**
    * Refresco las previsiones del tiempo para todas las ubicaciones del viaje.
    */
-  refreshWeatherForecastsTrip(id: number): Observable<WeatherForecastDay> {
-    return this.http.post<WeatherForecastDay>(`${this.serverUrl}/api/trip/${id}/weather_forecasts/refresh`, {});
+  refreshWeatherForecastsTrip(id: number): Observable<Response<WeatherRefreshResult>> {
+    return this.http.post<Response<WeatherRefreshResult>>(`${this.serverUrl}/api/trip/${id}/weather_forecasts/refresh`, {});
   }
 
   /**

@@ -43,7 +43,7 @@ return [
 
     'openweather' => [
         'key' => env('OPENWEATHER_API_KEY'),
-        'url' => env('OPENWEATHER_API_URL'),
+        'url' => env('OPENWEATHER_API_URL', 'https://api.openweathermap.org'),
     ],
 
     'gemini' => [

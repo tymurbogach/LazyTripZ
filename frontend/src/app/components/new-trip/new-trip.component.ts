@@ -23,6 +23,7 @@ import {
   Pet,
   TripLocationDTO,
   Activity,
+  ApiError,
   Response
 } from '../../interfaces/response.interface';
 
@@ -447,9 +448,21 @@ export class NewTripComponent implements OnInit {
            * Genera el pronóstico del clima para las localizaciones.
            * Actividades también dependen de locationReq: el controller busca Location
            * por nombre en BD y necesita que las locations ya estén guardadas.
+           * El clima no bloquea el wizard: si todo falla (502) avisa y sigue,
+           * y si es parcial (200 con failed) muestra el mensaje del backend.
            */
           const weatherReq = locationReq.then(() =>
             this.tripService.generateWeatherForecastsTrip(tripId).toPromise()
+              .then((res) => {
+                if (res && res.data.failed.length > 0) {
+                  this.dialogService.info(res.message ?? 'No se pudo obtener el clima de algún destino.');
+                }
+                return res;
+              })
+              .catch((err: ApiError) => {
+                this.dialogService.error(err?.error?.message ?? 'No se pudo obtener el clima de todos los destinos.');
+                return null;
+              })
           );
 
           const activitiesReq = activities.length > 0

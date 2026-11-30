@@ -23,10 +23,11 @@ use Tests\TestCase;
  * y deben pasar en verde cuando se apliquen los cambios de F04.
  *
  * Límite fijado para la generación (criterio 5): 5 peticiones por minuto y
- * usuario, compartido entre la generación general, la de mascotas y el
- * refresco de clima. El wizard completo consume 3 (una general + una de
- * mascotas + un refresco de clima), así que 5/min lo permite con margen y
- * frena el abuso de la IA y del clima.
+ * usuario, compartido entre la generación general, la de mascotas, las dos
+ * rutas de clima (POST weather_forecasts que usa el wizard y POST
+ * weather_forecasts/refresh) y el PUT de ubicaciones (que sincroniza el
+ * clima por destino). Este test usa el refresh como representante
+ * del clima; el wizard consume el mismo cubo con la ruta de creación.
  */
 class AccountSecurityTest extends TestCase
 {
@@ -118,7 +119,17 @@ class AccountSecurityTest extends TestCase
     public function test_la_sexta_generacion_en_un_minuto_responde_429(): void
     {
         Bus::fake();
-        Http::fake();
+        // El refresh de clima ahora devuelve 502 si todo falla: se finge un
+        // clima válido para que este test mida solo el límite de intentos.
+        Http::fake([
+            '*geo/1.0/direct*' => Http::response([['lat' => 40.4, 'lon' => -3.7]], 200),
+            '*data/2.5/forecast*' => Http::response(['list' => [[
+                'dt' => now()->timestamp,
+                'main' => ['temp' => 21.5],
+                'pop' => 0.2,
+                'weather' => [['main' => 'Clear']],
+            ]]], 200),
+        ]);
 
         $member = User::factory()->create();
         $trip = $this->tripOwnedBy($member, 'user');
@@ -137,7 +148,8 @@ class AccountSecurityTest extends TestCase
 
         $generalPayload = ['recommendations_types' => [['name' => $typeName]]];
 
-        // El wizard completo consume 3 (general + mascotas + clima) y cabe en el límite.
+        // Tres rutas comparten el cubo (general + mascotas + clima) y caben en el límite.
+        // El wizard usa POST weather_forecasts; aquí se usa el refresh como representante.
         $this->postJson("/api/trip/{$trip->id}/recommendations", $generalPayload)
             ->assertSuccessful();
         $this->postJson("/api/trip/{$trip->id}/pet_recommendations", $generalPayload)

@@ -62,6 +62,8 @@ Contexto:
 
 - Seguir `AGENTS.md` (raíz, `backend/`, `frontend/`).
 - Solo el orquestador edita este archivo. Los workers informan con ficheros de informe.
+- Decisión del usuario (2026-11-30): todo cambio de código o tests, incluidas las reparaciones de una línea que pida un revisor,
+  lo hace un subagente OpenCode `muse-spark-1.3-contributor` (`codigo`, `pruebas`). El orquestador no edita código.
 - Los modos de ejecución crean un commit por fase verificada. Sin atribución a IA en commits.
 - Operaciones remotas (push, PR, despliegue, cambios en la Pi o en homelab) requieren petición explícita.
 - No hacer commit con tests requeridos en rojo ni force-push sin autorización.
@@ -131,8 +133,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
 | F10 | Despliegue reproducible | F02 | Completada |
-| F20 | Clima, cuotas y tests de IA | F08 | Pendiente (5.º, siguiente) |
-| F13 | Accesibilidad y UX | F09 | Pendiente (6.º) |
+| F13 | Accesibilidad y UX | F09 | Pendiente (6.º, siguiente) |
 | F14 | Robustez del wizard y RxJS | F09 | Pendiente (7.º) |
 | F15 | Borrado de cuenta | F18, F19 | Pendiente (8.º) |
 | F17 | Formato Pint del backend | F15 | Pendiente (9.º) |
@@ -298,17 +299,21 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
 ### F20: Clima, cuotas y tests de IA
 
-- Objetivo: cerrar M5, M7 y m3 de la auditoría y cubrir los fixes de F08 sin test.
-- Tareas:
-  - [ ] M5: throttle `generation` en las rutas de clima que usa el wizard; guardar el pronóstico reemplaza (borrar e insertar en
-    transacción), no acumula; la respuesta indica fallo o resultado parcial cuando fallan ubicaciones.
-  - [ ] M7: documentar `OPENWEATHER_API_URL=https://api.openweathermap.org`; el servicio acepta también el valor antiguo terminado en `/data/2.5` (secretos existentes).
-  - [ ] m3: `max:` en los arrays de tipos y mascotas; tope de mascotas por viaje.
-  - [ ] Tests que faltaban: filtro de mascotas ajenas antes de llamar a Gemini (`Http::assertSent`), geocodificación fallida no
-    cacheada, reintento en 429. Corregir el docblock que dice que el wizard consume 3 del cupo.
-- Aceptación: tests de comportamiento con `Http::fake` para cada punto (URL pedida con ambos valores de configuración, segunda
-  sincronización sin duplicados, 429 al superar el cupo, fallo visible); suite completa verde.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-30). Las tres rutas que llaman a OpenWeather (`POST weather_forecasts`, `POST .../refresh`,
+  `PUT locations`) comparten el limitador `generation` con las recomendaciones; `PUT locations` acepta como máximo 10 destinos.
+  Guardar el pronóstico reemplaza las filas en una transacción. Contrato: éxito total o parcial → 200 con `data.failed`; fallo real
+  → 502 sin tocar las filas previas; un viaje fuera de los 5 días de pronóstico → 200 informativo. `OPENWEATHER_API_URL` documentada
+  como raíz del host y el servicio acepta el valor antiguo con `/data/2.5`. `distinct` y `max:23` en los tipos; tope de 10 mascotas por
+  viaje. Tests de los fixes de F08 sin cobertura (filtro de mascotas en el cuerpo de Gemini, geocodificación fallida no cacheada,
+  reintento 429). Frontend tipado sin `as unknown as`.
+- Gate orquestador (`logs/F20-r2/`): 114/114 (395 aserciones), `ng build` OK, `ng test` 26/26; `route:list` con el throttle en las tres rutas.
+- Revisión 1: `VERDICT: BLOCKED: PUT /api/trip/{trip}/locations returns 500 on every successful weather sync (regression) and remains an unthrottled OpenWeather route`.
+  Reparación acotada (retorno de la transacción, throttle y tope, viajes lejanos como 200, sin 206). Revisión 2: `VERDICT: OK`, con mutaciones detectadas.
+- A F12 (higiene): el test de `max:23` ya no puede fallar (24 copias de un tipo caen antes por `distinct`; usar 24 tipos distintos);
+  tests de refresco solo pendiente (200, marca sin mover) y de `PUT` con fechas lejanas (`failed: []`); `stopOnFirstFailure()` en
+  validadores de arrays con `exists` por elemento; comentario "las tres rutas" en `AppServiceProvider`; mensaje en inglés "Locations successfully updated".
+- A F14: el wizard muestra "Too Many Attempts." en inglés si el clima cae en el sexto intento del minuto.
+- Commit: `F20: limita y hace visible el clima y cubre los fixes de IA`.
 
 ### F13: Accesibilidad y UX
 
@@ -325,7 +330,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
 ### F14: Robustez del wizard y RxJS
 
-- Tareas: si falla un paso tras crear el viaje, borrarlo y avisar; pedir recomendaciones después de guardar destinos;
+- Tareas: si falla un paso tras crear el viaje, borrarlo y avisar; mensajes de error en español también para el 429 del clima; pedir recomendaciones después de guardar destinos;
   `takeUntilDestroyed` en `valueChanges`, `paramMap`, `queryParams` y en el polling; `firstValueFrom` en lugar de `toPromise`.
 - Aceptación: spec que simula fallo en destinos y comprueba la llamada de borrado; 0 usos de `toPromise`; recorrido del wizard en navegador sin errores.
 - Estado: Pendiente.
@@ -382,6 +387,8 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
     seguridad, instalación local y Docker, tests sin exagerar. PROYECTO.md: 23 categorías, roles `admin|user`.
   - [ ] `AGENTS.md` (cobertura de tests real, `php ^8.3`, URL de OpenWeather), `backend/AGENTS.md` (Apache, sin `WeatherSyncService`),
     `frontend/AGENTS.md` (proxy `/api`, `/auth/google`, `/storage`).
+  - [ ] Heredado de F20: test de `max:23` que pueda fallar, tests de refresco solo pendiente y de `PUT` lejano, `stopOnFirstFailure()`
+    en validadores de arrays, comentario de `AppServiceProvider`, mensaje en inglés de `LocationTripController`.
   - [ ] Higiene de la auditoría (m12): docblocks de tests "hoy en ROJO", FormRequests sin uso, alias de `WeatherSyncService`,
     comparaciones con `http://localhost:8000/storage`, comentarios engañosos, "openAI", erratas de `deploy.sh`; `laravel/sanctum` si no se usa.
 - Aceptación: `grep -rE "viewer|19 categor|19 categories|Laravel 11|NgRx|php8.3-fpm|hoy están en ROJO|WeatherSyncService"` sin
@@ -407,6 +414,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F11 | B2 reparado (producción desplegable), cabeceras únicas en las dos entradas, `/storage` sin script, IP real no falsificable por XFF, iconos de clima locales, CORS testado | 62/62 + 21/21 + `check-headers.sh` en las dos entradas + navegador real sin violaciones CSP; revisión OK con mayor → reparación → OK | `F11: repara el proxy de produccion y unifica cabeceras, CORS e IP real` |
 | F18 | Subidas con nombre del servidor (sin XSS almacenado), diario sin datos de co-miembros, token solo al propio origen, `prompt_template` oculto, LIKE escapado, privacidad veraz | Tests independientes rojos→verdes; 73/73 + 22/22; revisión `VERDICT: OK` + reparación pedida | `F18: cierra XSS por subida, datos del diario y token a terceros` |
 | F19 | Google ya no permite tomar cuentas (verificación exigida, sin sobrescribir vínculos, email cambiado pierde verificación); contraseña actual para credenciales; intercambio y `state` robustos | Tests independientes; 97/97 + 26/26; revisión `BLOCKED` (2 tomas reproducidas) → reparación → `VERDICT: OK` | `F19: cierra la toma de cuenta por Google y exige la contrasena actual` |
+| F20 | Clima con cupo compartido, sin duplicados y con fallos visibles; viajes lejanos sin error; URL de OpenWeather compatible; límites de arrays y mascotas; tests de F08 | 114/114 + 26/26; revisión `BLOCKED` (500 en PUT y ruta sin límite) → reparación → `VERDICT: OK` | `F20: limita y hace visible el clima y cubre los fixes de IA` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -414,5 +422,5 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- Siguiente fase: F20 (F21, F11, F18 y F19 completadas). Después F13, F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
+- Siguiente fase: F13 (F21, F11, F18, F19 y F20 completadas). Después F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
 - Esfuerzo recomendado: high.

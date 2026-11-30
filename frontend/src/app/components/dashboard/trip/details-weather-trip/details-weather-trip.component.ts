@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { DetailsWeatherLocationDayComponent } from './details-weather-location-day/details-weather-location-day.component';
 import { MatIconModule } from '@angular/material/icon';
 import { TripService } from '../../../../services/trip.service';
+import { DialogService } from '../../../../services/dialog.service';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -21,7 +22,8 @@ export class DetailsWeatherTripComponent implements OnInit {
   public isLoading: boolean = false;
 
   constructor(
-    private tripService: TripService
+    private tripService: TripService,
+    private dialogService: DialogService
   ) {}
 
   ngOnInit(): void {
@@ -33,10 +35,16 @@ export class DetailsWeatherTripComponent implements OnInit {
       this.isLoading = true;
       this.tripService.refreshWeatherForecastsTrip(this.tripId).subscribe({
         next: (data) => {
-          this.refresh.emit(); 
+          // El backend avisa del fallo parcial con 200 y la lista failed.
+          if (data.data.failed.length > 0) {
+            this.dialogService.info(data.message ?? 'No se pudo actualizar el clima de algún destino.');
+          }
+          this.refresh.emit();
           this.isLoading = false;
         },
-        error: () => {
+        error: (err) => {
+          // El backend responde 502 con el mensaje cuando todo falla.
+          this.dialogService.error(err?.error?.message ?? 'No se pudo actualizar el clima.');
           this.isLoading = false;
         }
       });

@@ -98,13 +98,18 @@ Route::middleware('auth:api')->group(function () {
         Route::get('{trip}/locations', 'getLocationsFromTrip');
         Route::get('{trip}/locations/simple', 'getSimpleLocationsFromTrip');
         Route::post('{trip}/locations', 'addLocationsToTrip');
-        Route::put('{trip}/locations', 'updateLocationsFromTrip');
+        // El PUT sincroniza el clima por destino (una geocodificación + un
+        // pronóstico por parada): comparte el cubo "generation" y el tope
+        // max:10 del validador acota las llamadas externas por petición.
+        Route::put('{trip}/locations', 'updateLocationsFromTrip')->middleware('throttle:generation');
         Route::delete('{trip}/locations', 'removeLocationsFromTrip');
     });
 
     //------------------WEATHER_FORECAST----------------
     Route::prefix('trip')->middleware('trip.permission:member')->controller(WeatherForecastController::class)->group(function () {
-        Route::post('{trip}/weather_forecasts', 'addWeatherForecastsToTrip');
+        // Ambas rutas comparten el limitador "generation" con las recomendaciones:
+        // el wizard crea clima + IA en la misma ventana de 5/min por usuario.
+        Route::post('{trip}/weather_forecasts', 'addWeatherForecastsToTrip')->middleware('throttle:generation');
         Route::post('{trip}/weather_forecasts/refresh', 'updateWeatherForecastsToTrip')->middleware('throttle:generation');
     });
 

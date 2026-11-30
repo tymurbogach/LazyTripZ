@@ -37,9 +37,10 @@ class RecommendationController extends Controller
 
     public function generateRecommendationsToTrip(Request $request, Trip $trip) {
         try {
+            // Tope 23: hay 23 tipos en el seeder y cada tipo encola un job de Gemini.
             $params = $request->validate([
-                'recommendations_types' => 'required|array',
-                'recommendations_types.*.name' => 'required|string|max:32|exists:recommendation_types,name',
+                'recommendations_types' => 'required|array|min:1|max:23',
+                'recommendations_types.*.name' => 'required|string|max:32|exists:recommendation_types,name|distinct',
             ]);
         } catch (\Exception $e) {
             return $this->sendResponse(false, 'Validation error', $e->getMessage(), 422);

@@ -79,6 +79,41 @@ export interface Response<T> {
   data: T;
 }
 
+/**
+ * Forma común de la lista de fallos de clima: siempre presente,
+ * vacía cuando no hay fallos.
+ */
+export interface WeatherFailed {
+  failed: string[];
+}
+
+/** Respuesta de POST /api/trip/{id}/weather_forecasts. */
+export interface WeatherSaveResult extends WeatherFailed {
+  saved: number;
+}
+
+/** Respuesta de POST /api/trip/{id}/weather_forecasts/refresh. */
+export interface WeatherRefreshResult extends WeatherFailed {
+  last_weather_sync_at: Date | null;
+}
+
+/** Destino actualizado por PUT /api/trip/{id}/locations. */
+export interface UpdatedLocation {
+  locality: string;
+  start_date: string;
+  end_date: string;
+}
+
+/** Respuesta de PUT /api/trip/{id}/locations. */
+export interface UpdateLocationsResult extends WeatherFailed {
+  updated: UpdatedLocation[];
+}
+
+/** Error HTTP con el formato { success, message, data } del backend. */
+export interface ApiError {
+  error?: { message?: string };
+}
+
 export interface WeatherForecastDay {
   forecast: string;
   min_temperature: number;

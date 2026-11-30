@@ -131,13 +131,17 @@ class LocationTripController extends Controller
     public function updateLocationsFromTrip(Request $request, Trip $trip, WeatherForecastService $weatherService)
     {
         $params = $request->validate([
-            'locations' => 'required|array|min:1',
+            // Tope 10: cada destino dispara 2 llamadas a OpenWeather
+            // (geocodificación + pronóstico); el tope acota a ~20 por petición.
+            'locations' => 'required|array|min:1|max:10',
             'locations.*.locality' => 'required|string|exists:locations,locality',
             'locations.*.start_date' => 'required|date',
             'locations.*.end_date' => 'required|date|after_or_equal:locations.*.start_date',
         ]);
 
         $updated = [];
+        $failedWeather = [];
+        $pendingWeather = [];
 
         foreach ($params['locations'] as $loc) {
             $location = Location::where('locality', $loc['locality'])->first();
@@ -159,6 +163,12 @@ class LocationTripController extends Controller
                 'end_date' => $loc['end_date'],
             ]);
 
+            $updated[] = [
+                'locality' => $location->locality,
+                'start_date' => $locationTrip->start_date,
+                'end_date' => $locationTrip->end_date,
+            ];
+
             // Sync weather
             $forecast = $weatherService->fetchForecast(
                 $location,
@@ -168,15 +178,36 @@ class LocationTripController extends Controller
 
             if ($forecast['success']) {
                 $weatherService->syncToLocationTrip($locationTrip, $forecast['data']);
-                $updated[] = [
-                    'locality' => $location->locality,
-                    'start_date' => $locationTrip->start_date,
-                    'end_date' => $locationTrip->end_date,
-                ];
+            } elseif (!empty($forecast['out_of_range'])) {
+                // Fechas aún sin cobertura (viaje a más de ~5 días): las fechas
+                // ya quedaron guardadas y esto no cuenta como fallo.
+                $pendingWeather[] = $location->locality;
+            } else {
+                // La fecha ya quedó guardada: solo aviso del clima que faltó.
+                $failedWeather[] = $location->locality;
             }
         }
 
-        return $this->sendResponse(true, 'Locations successfully updated in trip', $updated);
+        // Las fechas siempre se guardan: es 200 aunque falle el clima;
+        // los fallos viajan en data.failed con la misma forma siempre.
+        $message = 'Locations successfully updated in trip';
+        if (!empty($pendingWeather) || !empty($failedWeather)) {
+            $parts = [];
+            if (!empty($pendingWeather)) {
+                $parts[] = 'aún sin previsión para ' . implode(', ', $pendingWeather)
+                    . ' (el pronóstico solo cubre los próximos 5 días)';
+            }
+            if (!empty($failedWeather)) {
+                $parts[] = 'sin clima para ' . implode(', ', $failedWeather);
+            }
+            $message = 'Ubicaciones actualizadas con avisos: ' . implode('; ', $parts);
+        }
+
+        return $this->sendResponse(
+            true,
+            $message,
+            ['updated' => $updated, 'failed' => $failedWeather]
+        );
     }
 
     /**
