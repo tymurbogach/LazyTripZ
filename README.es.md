@@ -122,7 +122,7 @@ npm install --legacy-peer-deps
 npx ng serve             # → http://localhost:4200
 ```
 
-`ng serve` redirige `/api`, `/auth` y `/storage` al puerto 8000 mediante `proxy.conf.json`, de
+`ng serve` redirige `/api`, `/auth/google` y `/storage` al puerto 8000 mediante `proxy.conf.json`, de
 forma que la SPA habla con la API en un único origen — igual que en producción tras nginx.
 
 ---
@@ -142,8 +142,13 @@ genera las claves de Passport y el cliente personal si faltan, ejecuta `migrate 
 configuración y rutas, y al final comprueba `/up`. Con `./deploy.sh --no-pull` reconstruye sin
 tocar git, o usa `docker compose` directamente si lo prefieres.
 
-nginx expone todo en un único origen (`:8081`) y enruta `/api`, `/auth`, `/up` y `/storage` a
-Laravel y el resto al build de Angular.
+nginx expone todo en un único origen (`:8081`) y enruta `/api`, `/auth/google`,
+`/auth/google/callback`, `/up` y `/storage` a Laravel y el resto al build de Angular.
+Ambas configs de nginx comparten un único fichero de cabeceras y sanean
+`X-Forwarded-For` a una sola IP de cliente. Las instalaciones existentes del stack
+de ejemplo deben actualizar `./docker-compose.yml` desde
+`docker/docker-compose.example.yml` tras descargar los cambios (el nginx exterior
+ahora monta los fragmentos).
 
 ---
 

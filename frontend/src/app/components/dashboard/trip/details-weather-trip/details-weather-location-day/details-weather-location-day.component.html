@@ -4,7 +4,13 @@
         <span class="text-sm font-medium text-amber-950/80">
             {{ weatherForecast?.day| date:'d MMM' }}
         </span>
-        
+
+        <!-- Icono del pronóstico con nombre accesible en español -->
+        <span class="flex justify-center items-center text-2xl text-amber-900">
+            <i [class]="iconClass" aria-hidden="true"></i>
+            <span class="sr-only">{{ weatherDescription }}</span>
+        </span>
+
         <!-- Temperaturas -->
         <div class="flex items-center justify-center gap-1 flex-nowrap">
             <span class="text-md font-bold text-amber-900 max-w-[70px] truncate whitespace-nowrap">

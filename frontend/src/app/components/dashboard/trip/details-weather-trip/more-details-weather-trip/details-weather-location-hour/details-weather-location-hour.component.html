@@ -5,7 +5,8 @@
             {{ time }}
         </span>
         <span class="w-20 h-full flex justify-center items-center">
-            <img [src]="iconUrl" [alt]="forecast" draggable="false" class="h-full">
+            <i [class]="'h-full ' + iconClass" aria-hidden="true"></i>
+            <span class="sr-only">{{ weatherDescription }}</span>
         </span>
         <span class="w-20 h-full flex justify-center items-center">
             {{ temperature }}º

@@ -121,7 +121,7 @@ npm install --legacy-peer-deps
 npx ng serve             # → http://localhost:4200
 ```
 
-`ng serve` proxies `/api`, `/auth` and `/storage` to port 8000 via `proxy.conf.json`, so the
+`ng serve` proxies `/api`, `/auth/google` and `/storage` to port 8000 via `proxy.conf.json`, so the
 SPA talks to the API on a single origin — same as in production behind nginx.
 
 ---
@@ -141,8 +141,13 @@ keys and the personal access client when missing, runs `migrate --seed` and cach
 routes, then checks `/up`. Use `./deploy.sh --no-pull` to rebuild without touching git, or drive
 `docker compose` directly if you prefer.
 
-nginx fronts everything on one origin (`:8081`), routing `/api`, `/auth`, `/up` and `/storage`
-to Laravel and everything else to the Angular build.
+nginx fronts everything on one origin (`:8081`), routing `/api`, `/auth/google`,
+`/auth/google/callback`, `/up` and `/storage` to Laravel and everything else
+to the Angular build. Both nginx configs share one security headers file and
+sanitize `X-Forwarded-For` to a single client IP. Existing installs of the
+example stack must refresh `./docker-compose.yml` from
+`docker/docker-compose.example.yml` after pulling (the outer nginx now mounts
+the snippets).
 
 ---
 

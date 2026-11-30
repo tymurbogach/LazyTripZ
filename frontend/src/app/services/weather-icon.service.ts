@@ -1,27 +1,47 @@
 import { Injectable } from '@angular/core';
+import { WeatherType } from '../enum/weather.enum';
 
+// Convierte el código principal de OpenWeatherMap en la clase de la fuente
+// weather-icons ya vendida en el proyecto (sin descargas externas).
+// La descripción queda en español para el nombre accesible del icono.
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class WeatherIconService {
-  private readonly baseUrl = 'https://www.amcharts.com/wp-content/themes/amcharts4/css/img/icons/weather/animated/';
-
-  getAnimatedIconUrl(weatherType: string): string {
+  getWeatherIconClass(weatherType: string): WeatherType {
     switch (weatherType?.toLowerCase()) {
       case 'clear':
-        return `${this.baseUrl}day.svg`;
+        return WeatherType.sunny;
       case 'clouds':
-        return `${this.baseUrl}cloudy.svg`;
+        return WeatherType.cloudy;
       case 'rain':
-        return `${this.baseUrl}rainy-5.svg`;
       case 'drizzle':
-        return `${this.baseUrl}rainy-1.svg`;
+        return WeatherType.rain;
       case 'thunderstorm':
-        return `${this.baseUrl}thunder.svg`;
+        return WeatherType.stormShowers;
       case 'snow':
-        return `${this.baseUrl}snowy.svg`;
+        return WeatherType.snow;
       default:
-        return `${this.baseUrl}cloudy-day-1.svg`;
+        return WeatherType.cloudy;
     }
   }
-} 
+
+  getWeatherDescription(weatherType: string): string {
+    switch (weatherType?.toLowerCase()) {
+      case 'clear':
+        return 'Despejado';
+      case 'clouds':
+        return 'Nublado';
+      case 'rain':
+        return 'Lluvia';
+      case 'drizzle':
+        return 'Llovizna';
+      case 'thunderstorm':
+        return 'Tormenta';
+      case 'snow':
+        return 'Nieve';
+      default:
+        return 'Nublado';
+    }
+  }
+}

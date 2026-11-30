@@ -1,4 +1,5 @@
 import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { WeatherType } from '../../../../../../enum/weather.enum';
 
 import { WeatherIconService } from '../../../../../../services/weather-icon.service';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,7 +17,10 @@ export class DetailsWeatherLocationHourComponent implements OnInit, OnChanges {
   @Input() temperature?: number = 15;
   @Input() chanceOfRain?: number = 0;
 
-  iconUrl: string = '';
+  // Clase de la fuente weather-icons para el pronóstico actual.
+  iconClass: WeatherType = WeatherType.cloudy;
+  // Descripción en español para el nombre accesible del icono.
+  weatherDescription = 'Nublado';
 
   constructor(private weatherIconService: WeatherIconService) {}
 
@@ -31,6 +35,8 @@ export class DetailsWeatherLocationHourComponent implements OnInit, OnChanges {
   }
 
   private setWeatherIcon(): void {
-    this.iconUrl = this.weatherIconService.getAnimatedIconUrl(this.forecast || '');
+    const current = this.forecast || '';
+    this.iconClass = this.weatherIconService.getWeatherIconClass(current);
+    this.weatherDescription = this.weatherIconService.getWeatherDescription(current);
   }
 }

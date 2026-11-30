@@ -131,8 +131,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
 | F10 | Despliegue reproducible | F02 | Completada |
-| F11 | Proxy de producción, cabeceras y CORS | F10, F21 | Pendiente (2.º, siguiente), parcial en `2e3b707` |
-| F18 | Subidas seguras y datos expuestos | F11 | Pendiente (3.º) |
+| F18 | Subidas seguras y datos expuestos | F11 | Pendiente (3.º, siguiente) |
 | F19 | Credenciales y sesión | F07 | Pendiente (4.º) |
 | F20 | Clima, cuotas y tests de IA | F08 | Pendiente (5.º) |
 | F13 | Accesibilidad y UX | F09 | Pendiente (6.º) |
@@ -239,33 +238,28 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
 ### F11: Proxy de producción, cabeceras y CORS
 
-- Hecho en `2e3b707` (solo stack de ejemplo): CSP, nosniff, Referrer-Policy, `server_tokens off`, `X-Forwarded-Proto`, `/auth`
-  acotado en `docker/nginx/lazytripz.conf`; `expose_php=Off` y `display_errors=Off` en la imagen; CORS a `FRONTEND_URL`;
-  `inlineCritical: false` (el CSS crítico de Angular usa un `onload` en línea, incompatible con `script-src 'self'`).
-- Tareas:
-  - [ ] B2: `frontend/docker-nginx.conf` con `proxy_pass` por variable sin URI, para conservar ruta y query. Corregir el comentario.
-  - [ ] Regresión de F10: upstream `lazytripz-backend` en el nginx del frontend; alias de red `lazytripz-backend` para el servicio `backend` del compose de ejemplo.
-  - [ ] Cabeceras de seguridad en una sola fuente incluida por ambos nginx (CSP, nosniff, Referrer-Policy, Permissions-Policy
-    mínima); `server_tokens off` en ambos; sin cabeceras duplicadas en el stack de ejemplo (`proxy_hide_header` en `location /` del externo).
-  - [ ] `/storage` con una CSP que impida ejecutar script (`default-src 'none'; img-src 'self'; sandbox` o equivalente) y nosniff, en ambos nginx.
-  - [ ] Nginx del frontend: `client_max_body_size 10M` y `location = /up`. Ambos nginx: `X-Forwarded-For` y `X-Forwarded-Proto` en todas las locations proxificadas.
-  - [ ] IP real del cliente: el nginx de entrada (ambos) resuelve la IP con `realip` confiando solo en loopback y rangos privados,
-    y envía al backend un `X-Forwarded-For` de un solo valor (sobrescribe, no añade). `TRUSTED_PROXIES` por defecto a loopback y
-    rangos privados en `.env.example` y `docker/.env.example`, documentado. Así un `X-Forwarded-For` falso no cambia `request()->ip()`
-    ni con el `*` que mantiene la Pi.
-  - [ ] Test PHPUnit de CORS (petición simple y preflight).
-  - [ ] Script `docker/check-headers.sh <url>` en Git que comprueba: cada cabecera de seguridad exactamente una vez; sin `X-Powered-By`
-    ni versión en `Server`; origen ajeno no concedido; `/api/recommendation_types` sin token → 401 JSON; `/storage` con su CSP; `/up` 200;
-    6 intentos de login rotando un `X-Forwarded-For` falso reciben 429 en el sexto.
-- Aceptación:
-  - Con el stack reconstruido desde el árbol de la fase, `docker/check-headers.sh` pasa contra el nginx externo (:8081) y contra el contenedor frontend directo.
-  - A través del contenedor frontend: `/api/...` llega a Laravel con su ruta y su query; `/storage/<fichero>` devuelve el fichero.
-  - Test CORS: el origen propio se concede; un origen ajeno no recibe su propio origen ni `*`, en simple y en preflight.
-  - Recorrido en navegador real (Playwright) sobre :8081 sin violaciones CSP ni errores de consola: login, registro, wizard con
-    búsqueda Nominatim, dashboard, detalle con iconos de clima, recomendaciones, diario con imagen, avatar de más de 1 MB, /privacy.
-- Fuera de alcance (homelab, autorización aparte): rangos de Cloudflare o del túnel en la Pi y comprobar `request()->ip()` en producción.
-  Sin eso, tras Cloudflare la IP puede ser la del borde (cupo compartido), pero ya no es falsificable.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-30), sobre lo adelantado en `2e3b707`.
+  - B2 reparado: `proxy_pass $backend;` sin URI conserva ruta y query; upstream `lazytripz-backend` (nombre de la Pi) y alias de red
+    en el compose de ejemplo. Producción vuelve a poder desplegarse desde `main`.
+  - Cabeceras en una sola fuente (`frontend/nginx/*.conf`, copiadas a la imagen y montadas en el nginx externo), cada una exactamente
+    una vez; `/storage` con CSP `sandbox` que impide ejecutar script; `server_tokens off`, `client_max_body_size 10M` y `/up` en el frontend.
+  - IP real: el nginx externo del ejemplo es el borde (sin `realip`); el del frontend acepta `CF-Connecting-IP` solo de redes privadas.
+    Ambos envían un `X-Forwarded-For` de un valor y vacían `X-Forwarded-Host/Port/Prefix`; `Host $http_host` conserva el puerto.
+    `TRUSTED_PROXIES` por defecto a loopback y rangos privados.
+  - Iconos de clima: amcharts devolvía 404; ahora usan la fuente `weather-icons` vendorizada, con nombre accesible. CSP sin orígenes de imagen externos.
+  - `CorsTest` (4, falla con `['*']`) y `docker/check-headers.sh` (31 comprobaciones).
+- Gate orquestador (`~/.cache/taskflow/lazytripz/logs/F11-r2/`): 62/62, `ng build` OK, `ng test` 21/21, `shellcheck` limpio,
+  `check-headers.sh` 31 PASS contra :8081 y contra el contenedor frontend directo (imagen de producción). Navegador real (Playwright)
+  sobre :8081 con claves reales: registro, login, wizard con Nominatim, clima, recomendaciones de Gemini, diario con imagen, avatar
+  de 1,5 MB, perfil, /privacy: cero violaciones CSP tras la reparación.
+- El gate de navegador falló en la primera ronda (imágenes sin puerto bloqueadas por la CSP, iconos 404). Revisión 1: `VERDICT: OK`
+  con un mayor (rotar `CF-Connecting-IP` desde una red privada eludía el throttle; reproducido). Reparación acotada. Revisión 2: `VERDICT: OK`.
+- Riesgo residual documentado: en la Pi, un dispositivo de la LAN puede fijar `CF-Connecting-IP` (el :8082 está publicado en todas las
+  interfaces). Acotar `set_real_ip_from` al túnel es configuración de homelab.
+- A F13: `index.html` con `Cache-Control: no-cache` (incluyendo el snippet de cabeceras) antes del próximo despliegue; sondas de
+  `check-headers.sh` (la de `CF-Connecting-IP` con 6 intentos e interpretación, y la de 422 con un cubo de throttle propio); `fail` dentro de `$(...)`.
+- Seguimiento de despliegue: la CSP se aplicará por primera vez en producción; revisar la consola tras desplegar (scripts que inyecte Cloudflare).
+- Commit: `F11: repara el proxy de produccion y unifica cabeceras, CORS e IP real`.
 
 ### F18: Subidas seguras y datos expuestos
 
@@ -313,7 +307,11 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
 - Tareas: nombres accesibles en todos los campos y botones de icono; `aria-pressed` en selectores; `lang="es"` y fechas `es-ES`;
   recorte del paso de destinos; erratas y tono "tú"; snackbar para éxitos; `meta description`; chevrons del acordeón;
-  la comprobación de usuario o email del registro se hace con debounce o al salir del campo (m4), no por tecla.
+  la comprobación de usuario o email del registro se hace con debounce o al salir del campo (m4), no por tecla;
+  el diálogo del diario muestra el motivo de un 422 (hoy dice solo "Error al añadir el diario"); fechas del wizard en `es-ES`.
+  Heredado de F11: `index.html` servido con `Cache-Control: no-cache` en el nginx del frontend (con el snippet de cabeceras, por la
+  herencia de `add_header`); en `docker/check-headers.sh`, comprobar esa cabecera, sonda de `CF-Connecting-IP` con 6 intentos que
+  explique el resultado, sonda 422 con un cubo de throttle propio y `fail` fuera de `$(...)`.
 - Aceptación: el árbol de accesibilidad del login, del registro y del wizard no tiene controles sin nombre; recorrido en navegador
   a 390 px y 1400 px sin recortes; escribir un usuario de 12 caracteres no provoca 429; specs y build verdes.
 - Estado: Pendiente.
@@ -396,6 +394,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F09 | Interceptor con criterio, raíz con guard, cabecera solo con sesión, proxy cerrado, pipeline de Karma arreglado, specs reales (15) | 58/58 backend + `ng test` 15/15 + navegador real (privacy sin llamadas, recarga login OK); revisión `VERDICT: OK` | `F09: rutas publicas, interceptor con criterio, proxy cerrado y tests reales` |
 | F10 | Deploy reproducible: backup, claves Passport con dueño/permisos correctos, seed idempotente, smoke /up, .dockerignore, nginx con resolver; 6 reparaciones verificadas | Integración real: down -v → deploy EXIT 0, login RS256, 23 tipos, force-recreate sin romper login, segunda pasada idempotente; revisión `VERDICT: OK` | `F10: despliegue reproducible con backup, passport y smoke` |
 | F21 | Symfony sin avisos y `platform.php 8.3.0`; `.dockerignore` del frontend; copias de BD y storage con 600, rotación 7 y escritura atómica | Gate completo + dos deploys reales; revisión `BLOCKED` → reparación → `VERDICT: OK` | `F21: cierra avisos de Symfony y endurece las copias de deploy.sh` |
+| F11 | B2 reparado (producción desplegable), cabeceras únicas en las dos entradas, `/storage` sin script, IP real no falsificable por XFF, iconos de clima locales, CORS testado | 62/62 + 21/21 + `check-headers.sh` en las dos entradas + navegador real sin violaciones CSP; revisión OK con mayor → reparación → OK | `F11: repara el proxy de produccion y unifica cabeceras, CORS e IP real` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -403,5 +402,5 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- Siguiente fase: F11 (F21 completada). Después F18, F19, F20, F13, F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
+- Siguiente fase: F18 (F21 y F11 completadas). Después F19, F20, F13, F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
 - Esfuerzo recomendado: high.

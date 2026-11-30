@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { WeatherForecastDay } from '../../../../../interfaces/response.interface';
+import { WeatherType } from '../../../../../enum/weather.enum';
 import { WeatherIconService } from '../../../../../services/weather-icon.service';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -14,15 +15,20 @@ import { MatIconModule } from '@angular/material/icon';
 export class DetailsWeatherLocationDayComponent {
   @Input() weatherForecast?: WeatherForecastDay;
 
-  iconUrl: string = '';
+  // Clase de la fuente weather-icons para el pronóstico del día.
+  iconClass: WeatherType = WeatherType.cloudy;
+  // Descripción en español para el nombre accesible del icono.
+  weatherDescription = 'Nublado';
 
   constructor(private weatherIconService: WeatherIconService) {}
-  
+
     ngOnInit() {
       this.setWeatherIcon();
     }
 
   private setWeatherIcon(): void {
-    this.iconUrl = this.weatherIconService.getAnimatedIconUrl(this.weatherForecast?.forecast || '');
+    const current = this.weatherForecast?.forecast || '';
+    this.iconClass = this.weatherIconService.getWeatherIconClass(current);
+    this.weatherDescription = this.weatherIconService.getWeatherDescription(current);
   }
 }
