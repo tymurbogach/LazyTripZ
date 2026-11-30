@@ -1,0 +1,21 @@
+# Dependencias instaladas en local: la imagen hace su propio
+# `npm install --legacy-peer-deps` en la fase builder.
+node_modules
+
+# Caché local de Angular CLI: solo acelera la máquina del desarrollador.
+.angular
+
+# Salida compilada en local: la imagen la genera con `npx ng build`.
+dist
+
+# Informes de cobertura de Karma: no forman parte de la imagen.
+coverage
+
+# Entorno y ficheros de cada editor: nunca entran en la imagen.
+.env
+.env.*
+.vscode
+.idea
+**/*.swp
+**/*.Zone.Identifier
+**/.DS_Store

@@ -135,9 +135,11 @@ cp docker/.env.example .env      # fill in real values
 ```
 
 `deploy.sh` builds the images, starts the stack, waits for MariaDB, backs up the database
-to `backups/`, generates the Passport keys and the personal access client when missing, runs
-`migrate --seed` and caches config and routes, then checks `/up`. Use `./deploy.sh --no-pull`
-to rebuild without touching git, or drive `docker compose` directly if you prefer.
+and the uploaded files (avatars and diary images) to `backups/` (directory with mode 700,
+files with mode 600), keeping only the 7 newest backups of each kind. It generates the Passport
+keys and the personal access client when missing, runs `migrate --seed` and caches config and
+routes, then checks `/up`. Use `./deploy.sh --no-pull` to rebuild without touching git, or drive
+`docker compose` directly if you prefer.
 
 nginx fronts everything on one origin (`:8081`), routing `/api`, `/auth`, `/up` and `/storage`
 to Laravel and everything else to the Angular build.

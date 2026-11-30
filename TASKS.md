@@ -131,8 +131,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
 | F10 | Despliegue reproducible | F02 | Completada |
-| F21 | Deriva de dependencias y despliegue | F10 | Pendiente (1.º) |
-| F11 | Proxy de producción, cabeceras y CORS | F10, F21 | Pendiente (2.º), parcial en `2e3b707` |
+| F11 | Proxy de producción, cabeceras y CORS | F10, F21 | Pendiente (2.º, siguiente), parcial en `2e3b707` |
 | F18 | Subidas seguras y datos expuestos | F11 | Pendiente (3.º) |
 | F19 | Credenciales y sesión | F07 | Pendiente (4.º) |
 | F20 | Clima, cuotas y tests de IA | F08 | Pendiente (5.º) |
@@ -224,16 +223,19 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
 ### F21: Deriva de dependencias y despliegue
 
-- Objetivo: gate de entrega en verde y `deploy.sh` honesto con sus errores y sus copias.
-- Tareas:
-  - [ ] `composer update` dentro de las restricciones de `composer.json` para los 5 avisos de Symfony (2026-11-25).
-  - [ ] `frontend/.dockerignore` (`node_modules`, `.angular`, `dist`, ficheros locales).
-  - [ ] `deploy.sh`: copias con permisos 600 (umask 077), rotación (conservar las 7 últimas), copia también del volumen `storage`
-    (avatares e imágenes del diario); `passport:keys` distingue "ya existen" de un fallo real; el paso de permisos falla si falla.
-- Aceptación: `composer audit` 0 avisos; suite y build en verde; `shellcheck deploy.sh` limpio; dos pasadas de
-  `deploy.sh --no-pull` sobre el stack de ejemplo con EXIT 0, copia de BD y de `storage` con modo 600 y rotación comprobada
-  (8 copias simuladas → quedan 7); el contexto de `docker build frontend` no incluye `node_modules`.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-30). Siete subidas de parche (Symfony 7.4.24/25, egulias 4.0.5) cierran los 5 avisos;
+  `config.platform.php = 8.3.0` en `composer.json` para que Composer resuelva para la imagen `php:8.3-apache` aunque la máquina
+  tenga PHP 8.5 (sin él resolvía Symfony 8, que exige PHP 8.4). `frontend/.dockerignore` (contexto de build de 1,3 GB a 16 MB).
+  `deploy.sh`: copias de BD y del volumen `storage` en `backups/` (700) con modo 600, escritas a `.tmp` y movidas al terminar,
+  rotación a 7 por tipo, `gzip -t` de la copia de storage, claves de Passport detectadas con `test -f`, errores sin enmascarar.
+- Gate orquestador (`~/.cache/taskflow/lazytripz/logs/F21-final/`): 58/58, `ng build` OK, `ng test` 15/15, `composer audit` 0,
+  `npm audit` 0, `docker build` x2 OK, `shellcheck` limpio, dos `deploy.sh --no-pull` EXIT 0, `/up` 200, registro 201, login RS256.
+- Revisión 1: `VERDICT: BLOCKED: global umask 077 before git pull makes pulled files 0600 root in the images, so the default ./deploy.sh breaks Apache and nginx reads`.
+  Reparación acotada (umask solo en la sección de copias, más los menores). Revisión 2: `VERDICT: OK`, con un menor de una línea
+  (Docker también sale con 1 si el contenedor no corre) que aplicó el orquestador: validación `gzip -t` de la copia de storage.
+- Menor, diferido: el lock perdió los campos `published-time` (ruido de diff; Composer 2.11 los repone en la próxima subida);
+  un `.tmp` de una ejecución interrumpida no se borra solo.
+- Commit: `F21: cierra avisos de Symfony y endurece las copias de deploy.sh`.
 
 ### F11: Proxy de producción, cabeceras y CORS
 
@@ -393,6 +395,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F08 | Fallos de Gemini visibles (jobs en `failed_jobs`, sin filas parciales ni duplicados); clima unificado con timeout y caché; fin del polling infinito | 58/58 tests (6 nuevos, `Http::fake`); revisión `VERDICT: OK` + reparación acotada | `F08: hace visibles los fallos de IA y clima sin duplicar datos` |
 | F09 | Interceptor con criterio, raíz con guard, cabecera solo con sesión, proxy cerrado, pipeline de Karma arreglado, specs reales (15) | 58/58 backend + `ng test` 15/15 + navegador real (privacy sin llamadas, recarga login OK); revisión `VERDICT: OK` | `F09: rutas publicas, interceptor con criterio, proxy cerrado y tests reales` |
 | F10 | Deploy reproducible: backup, claves Passport con dueño/permisos correctos, seed idempotente, smoke /up, .dockerignore, nginx con resolver; 6 reparaciones verificadas | Integración real: down -v → deploy EXIT 0, login RS256, 23 tipos, force-recreate sin romper login, segunda pasada idempotente; revisión `VERDICT: OK` | `F10: despliegue reproducible con backup, passport y smoke` |
+| F21 | Symfony sin avisos y `platform.php 8.3.0`; `.dockerignore` del frontend; copias de BD y storage con 600, rotación 7 y escritura atómica | Gate completo + dos deploys reales; revisión `BLOCKED` → reparación → `VERDICT: OK` | `F21: cierra avisos de Symfony y endurece las copias de deploy.sh` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -400,5 +403,5 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- Siguiente fase: F21. Después F11, F18, F19, F20, F13, F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
+- Siguiente fase: F11 (F21 completada). Después F18, F19, F20, F13, F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
 - Esfuerzo recomendado: high.
