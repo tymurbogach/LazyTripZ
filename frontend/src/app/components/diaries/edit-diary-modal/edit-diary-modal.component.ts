@@ -1,10 +1,11 @@
 import {
   Component, EventEmitter, Input, Output,
-  OnChanges, SimpleChanges, ViewChild, ElementRef
+  OnChanges, SimpleChanges, ViewChild, ElementRef, HostListener
 } from '@angular/core';
 
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
+import { A11yModule } from '@angular/cdk/a11y';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { Diary } from '../../../interfaces/response.interface';
 
@@ -14,7 +15,8 @@ import { Diary } from '../../../interfaces/response.interface';
   imports: [
     FormsModule,
     ReactiveFormsModule,
-    MatIconModule
+    MatIconModule,
+    A11yModule
 ],
   templateUrl: './edit-diary-modal.component.html',
   styleUrls: ['./edit-diary-modal.component.css'],
@@ -50,6 +52,14 @@ export class EditDiaryModalComponent implements OnChanges {
   selectedImage: File | null = null;
   imagePreview: string | null = null;
   maxDate: string = new Date().toISOString().split('T')[0];
+  // Guarda el foco previo para devolverlo al cerrar el diálogo.
+  private focoPrevio: Element | null = null;
+
+  // Escape cierra el diálogo como un modal real.
+  @HostListener('keydown.escape')
+  alPulsarEscape(): void {
+    if (this.isOpen) this.closeModal();
+  }
 
   constructor(private fb: FormBuilder) {
     this.diaryForm = this.fb.group({
@@ -60,6 +70,14 @@ export class EditDiaryModalComponent implements OnChanges {
 
   // Rellena el formulario cada vez que se abre con un diario distinto
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['isOpen']) {
+      if (changes['isOpen'].currentValue) {
+        this.focoPrevio = typeof document !== 'undefined' ? document.activeElement : null;
+      } else if (this.focoPrevio instanceof HTMLElement) {
+        this.focoPrevio.focus();
+        this.focoPrevio = null;
+      }
+    }
     if (changes['diary'] && this.diary) {
       const dateStr = this.diary.date
         ? new Date(this.diary.date).toISOString().split('T')[0]
@@ -116,5 +134,9 @@ export class EditDiaryModalComponent implements OnChanges {
     this.diaryForm.reset();
     this.removeImage();
     this.close.emit();
+    if (this.focoPrevio instanceof HTMLElement) {
+      this.focoPrevio.focus();
+      this.focoPrevio = null;
+    }
   }
 }

@@ -17,12 +17,13 @@
         [disabled]="isLoading"
         (click)="refreshWeatherForecast()"
         title="Actualizar clima"
+        aria-label="Actualizar clima"
         >
         @if (!isLoading) {
-          <mat-icon>refresh</mat-icon>
+          <mat-icon aria-hidden="true">refresh</mat-icon>
         }
         @if (isLoading) {
-          <mat-icon class="animate-spin">autorenew</mat-icon>
+          <mat-icon class="animate-spin" aria-hidden="true">autorenew</mat-icon>
         }
       </button>
     </div>

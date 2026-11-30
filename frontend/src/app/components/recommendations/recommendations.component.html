@@ -20,13 +20,14 @@
               @for (recommendation of recommendations; track $index) {
                 <div class="bg-white/80 rounded-xl shadow-lg shadow-neutral-500 overflow-hidden border-l-4 border-emerald-500">
                   <button (click)="toggleCategory(recommendation.name)"
+                      [attr.aria-expanded]="isCategoryExpanded(recommendation.name)"
                                         class="w-full p-3 bg-emerald-600/80 flex items-center justify-between hover:bg-emerald-700/90 transition-colors 
                                                 duration-200 rounded-t-xl cursor-pointer">
                     <div class="flex items-center gap-4 text-gray-900/75">
                       <mat-icon class="material-symbols">{{ getIconForRecommendation(recommendation.name) }}</mat-icon>
                       <h4 class="text-xl font-semibold text-white capitalize tracking-wide">{{ recommendation.name }}</h4>
                     </div>
-                    <span class="flex transition-transform duration-300 text-gray-900/75"
+                    <span class="flex transition-transform duration-300 text-gray-900/75" aria-hidden="true"
                       [style.transform]="isCategoryExpanded(recommendation.name) ? 'rotate(0deg)' : 'rotate(180deg)'"
                       >
                       <mat-icon class="material-symbols">
@@ -36,7 +37,8 @@
                   </button>
                   <div class="overflow-hidden transition-all duration-500 bg-gray-50"
                     [style.maxHeight]="isCategoryExpanded(recommendation.name) ? '1000px' : '0'"
-                    [style.opacity]="isCategoryExpanded(recommendation.name) ? '1' : '0'">
+                    [style.opacity]="isCategoryExpanded(recommendation.name) ? '1' : '0'"
+                    [attr.inert]="!isCategoryExpanded(recommendation.name) ? '' : null">
                     <div class="p-4">
                       <div class="flex flex-col gap-4">
                         @for (item of recommendation.items; track $index) {
@@ -63,13 +65,14 @@
               @for (pet_recommendation of pet_recommendations; track $index) {
                 <div class="bg-white/80 rounded-xl shadow-lg shadow-neutral-500 overflow-hidden border-l-4 border-emerald-500">
                   <button (click)="toggleCategory(pet_recommendation.name)"
+                      [attr.aria-expanded]="isCategoryExpanded(pet_recommendation.name)"
                                         class="w-full p-3 bg-emerald-600/80 flex items-center justify-between hover:bg-emerald-700/90 transition-colors 
                                                 duration-200 rounded-t-xl cursor-pointer">
                     <div class="flex items-center gap-4 text-gray-900/75">
                       <mat-icon class="material-symbols">{{ getIconForRecommendation(pet_recommendation.name) }}</mat-icon>
                       <h4 class="text-xl font-semibold text-white capitalize tracking-wide">{{ pet_recommendation.name }}</h4>
                     </div>
-                    <span class="flex transition-transform duration-300 text-gray-900/75"
+                    <span class="flex transition-transform duration-300 text-gray-900/75" aria-hidden="true"
                       [style.transform]="isCategoryExpanded(pet_recommendation.name) ? 'rotate(0deg)' : 'rotate(180deg)'"
                       >
                       <mat-icon class="material-symbols">
@@ -79,7 +82,8 @@
                   </button>
                   <div class="overflow-hidden transition-all duration-500 bg-gray-50"
                     [style.maxHeight]="isCategoryExpanded(pet_recommendation.name) ? '1000px' : '0'"
-                    [style.opacity]="isCategoryExpanded(pet_recommendation.name) ? '1' : '0'">
+                    [style.opacity]="isCategoryExpanded(pet_recommendation.name) ? '1' : '0'"
+                    [attr.inert]="!isCategoryExpanded(pet_recommendation.name) ? '' : null">
                     <div class="p-4">
                       <div class="flex flex-col gap-4">
                         @for (item of pet_recommendation.items; track $index) {
@@ -120,13 +124,14 @@
               @for (recommendation of recommendations; track $index) {
                 <div class="bg-white/80 rounded-xl shadow-lg shadow-neutral-500 overflow-hidden border-l-4 border-emerald-500">
                   <button (click)="toggleCategory(recommendation.name)"
+                      [attr.aria-expanded]="isCategoryExpanded(recommendation.name)"
                                             class="w-full p-3 bg-emerald-600/80 flex items-center justify-between hover:bg-emerald-700/90 transition-colors 
                                                     duration-200 rounded-t-xl cursor-pointer">
                     <div class="flex items-center gap-4 text-gray-900/75">
                       <mat-icon class="material-symbols">{{ getIconForRecommendation(recommendation.name) }}</mat-icon>
                       <h4 class="text-xl font-semibold text-white capitalize tracking-wide">{{ recommendation.name }}</h4>
                     </div>
-                    <span class="flex transition-transform duration-300 text-gray-900/75"
+                    <span class="flex transition-transform duration-300 text-gray-900/75" aria-hidden="true"
                       [style.transform]="isCategoryExpanded(recommendation.name) ? 'rotate(0deg)' : 'rotate(180deg)'"
                       >
                       <mat-icon class="material-symbols">
@@ -136,7 +141,8 @@
                   </button>
                   <div class="overflow-hidden transition-all duration-500 bg-gray-50"
                     [style.maxHeight]="isCategoryExpanded(recommendation.name) ? '1000px' : '0'"
-                    [style.opacity]="isCategoryExpanded(recommendation.name) ? '1' : '0'">
+                    [style.opacity]="isCategoryExpanded(recommendation.name) ? '1' : '0'"
+                    [attr.inert]="!isCategoryExpanded(recommendation.name) ? '' : null">
                     <div class="p-4">
                       <div class="flex flex-col gap-4">
                         @for (item of recommendation.items; track $index) {
@@ -163,13 +169,14 @@
               @for (pet_recommendation of pet_recommendations; track $index) {
                 <div class="bg-white/80 rounded-xl shadow-lg shadow-neutral-500 overflow-hidden border-l-4 border-emerald-500">
                   <button (click)="toggleCategory(pet_recommendation.name)"
+                      [attr.aria-expanded]="isCategoryExpanded(pet_recommendation.name)"
                                             class="w-full p-3 bg-emerald-600/80 flex items-center justify-between hover:bg-emerald-700/90 transition-colors 
                                                     duration-200 rounded-t-xl cursor-pointer">
                     <div class="flex items-center gap-4 text-gray-900/75">
                       <mat-icon class="material-symbols">{{ getIconForRecommendation(pet_recommendation.name) }}</mat-icon>
                       <h4 class="text-xl font-semibold text-white capitalize tracking-wide">{{ pet_recommendation.name }}</h4>
                     </div>
-                    <span class="flex transition-transform duration-300 text-gray-900/75"
+                    <span class="flex transition-transform duration-300 text-gray-900/75" aria-hidden="true"
                       [style.transform]="isCategoryExpanded(pet_recommendation.name) ? 'rotate(0deg)' : 'rotate(180deg)'"
                       >
                       <mat-icon class="material-symbols">
@@ -179,7 +186,8 @@
                   </button>
                   <div class="overflow-hidden transition-all duration-500 bg-gray-50"
                     [style.maxHeight]="isCategoryExpanded(pet_recommendation.name) ? '1000px' : '0'"
-                    [style.opacity]="isCategoryExpanded(pet_recommendation.name) ? '1' : '0'">
+                    [style.opacity]="isCategoryExpanded(pet_recommendation.name) ? '1' : '0'"
+                    [attr.inert]="!isCategoryExpanded(pet_recommendation.name) ? '' : null">
                     <div class="p-4">
                       <div class="flex flex-col gap-4">
                         @for (item of pet_recommendation.items; track $index) {

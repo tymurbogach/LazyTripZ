@@ -42,6 +42,10 @@ export class InputComponent implements OnInit {
   @Input() isPassword?: boolean = false;
   @Input() errorMessage?: string | null = null;
   @Input() value: string = '';
+  // La comprobación de disponibilidad solo se activa en el registro:
+  // en el acceso debe ser falso para no pedir /check/username al salir.
+  @Input() checkAvailability: boolean = false;
+  @Input() autocomplete?: string;
 
   @Output() valueChange: EventEmitter<string> = new EventEmitter();
   @Output() focus: EventEmitter<string> = new EventEmitter();
@@ -59,13 +63,13 @@ export class InputComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    if (this.isRequired) {
-      this.label = this.label + ' *';
-    }
+    // El asterisco de obligatorio se muestra en un span con aria-hidden:
+    // visible para la vista, fuera del nombre accesible (el input ya
+    // lleva aria-label sin "*" y el atributo required).
+    this.hasFocus = false;
     if (this.isPassword) {
       this.type = InputType.password;
     }
-    this.hasFocus = false;
     this.checkError = null;
     this.check = false;
     this.isChecking = false;
@@ -92,6 +96,12 @@ export class InputComponent implements OnInit {
     
     if (!this.formControl?.valid) {
       this.check = false;
+      return;
+    }
+
+    // Sin comprobación explícita no se llama a la API (acceso).
+    if (!this.checkAvailability) {
+      this.valueChange.emit(this.value);
       return;
     }
     

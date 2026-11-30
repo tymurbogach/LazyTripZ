@@ -1,7 +1,7 @@
 <section class="relative w-full min-h-60 grid grid-cols-1 grid-rows-[auto_1fr]">
     <h2 class="w-max justify-self-center px-10 py-2 text-center text-lg text-black/95 font-semibold">Usuarios del viaje</h2>
-    <button (click)="closeDialog()" class="absolute flex top-0 right-0 p-2 cursor-pointer rounded-bl-2xl text-white bg-red-500/80 hover:bg-red-600 transition duration-200">
-        <mat-icon class="material-symbols-outlined">close</mat-icon>
+    <button (click)="closeDialog()" aria-label="Cerrar" class="absolute flex top-0 right-0 p-2 cursor-pointer rounded-bl-2xl text-white bg-red-500/80 hover:bg-red-600 transition duration-200">
+        <mat-icon class="material-symbols-outlined" aria-hidden="true">close</mat-icon>
     </button>
     <div class="grid grid-rows-[1fr_auto]">
         <div class="flex flex-col gap-2 p-2">
@@ -34,9 +34,10 @@
                                 <button 
                                     @fadeInOut
                                     (click)="removeUser(selectedUser)" 
+                                    aria-label="Quitar usuario del viaje"
                                     class="flex items-center p-1 hover:bg-gray-300/80 hover:scale-105 active:bg-gray-400 text-gray-700
                                         active:text-white rounded-full transition-all cursor-pointer hover:shadow-md">
-                                    <mat-icon class="material-symbols">person_remove</mat-icon>
+                                    <mat-icon class="material-symbols" aria-hidden="true">person_remove</mat-icon>
                                 </button>
                             }
                             @if (user.pivot.permission === 'admin') {

@@ -1,11 +1,12 @@
 @if (isOpen) {
-  <div @fadeInOut class="px-2 fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+  <div @fadeInOut class="px-2 fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    role="dialog" aria-modal="true" aria-labelledby="add-diary-title" cdkTrapFocus cdkTrapFocusAutoCapture>
     <div class="bg-white rounded-lg p-6 w-full max-w-2xl">
       <!-- Encabezado -->
       <div class="flex justify-between items-center mb-4">
-        <h2 class="text-xl font-bold">Añadir Diario</h2>
-        <button (click)="closeModal()" class="text-gray-500 hover:text-gray-700 cursor-pointer">
-          <mat-icon>close</mat-icon>
+        <h2 id="add-diary-title" class="text-xl font-bold">Añadir Diario</h2>
+        <button type="button" (click)="closeModal()" aria-label="Cerrar" class="text-gray-500 hover:text-gray-700 cursor-pointer">
+          <mat-icon aria-hidden="true">close</mat-icon>
         </button>
       </div>
       <!-- Formulario -->
@@ -72,6 +73,7 @@
             </button>
             <input #fileInput type="file"
               accept="image/*"
+              aria-label="Imagen del diario"
               (change)="onFileSelected($event)"
               class="hidden">
             @if (selectedImage) {

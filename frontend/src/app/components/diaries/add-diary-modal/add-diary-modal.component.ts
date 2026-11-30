@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnInit, ViewChild, ElementRef, HostListener, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { A11yModule } from '@angular/cdk/a11y';
 import { TripService } from '../../../services/trip.service';
 import { Trip } from '../../../interfaces/response.interface';
 import { trigger, transition, style, animate } from '@angular/animations';
@@ -21,7 +22,8 @@ import { trigger, transition, style, animate } from '@angular/animations';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule
+    MatSelectModule,
+    A11yModule
   ],
   templateUrl: './add-diary-modal.component.html',
   styleUrls: ['./add-diary-modal.component.css'],
@@ -36,7 +38,7 @@ import { trigger, transition, style, animate } from '@angular/animations';
     ])
   ]
 })
-export class AddDiaryModalComponent implements OnInit {
+export class AddDiaryModalComponent implements OnInit, OnChanges {
   @Input() isOpen: boolean = false;
   @Input() tripId: number = 0;
   @Output() close = new EventEmitter<void>();
@@ -49,6 +51,25 @@ export class AddDiaryModalComponent implements OnInit {
   maxDate: Date = new Date();
   trips: Trip[] = [];
   isLoading: boolean = false;
+  // Guarda el foco previo para devolverlo al cerrar el diálogo.
+  private focoPrevio: Element | null = null;
+
+  // Escape cierra el diálogo como un modal real.
+  @HostListener('keydown.escape')
+  alPulsarEscape(): void {
+    if (this.isOpen) this.closeModal();
+  }
+
+  ngOnChanges(cambios: SimpleChanges): void {
+    if (cambios['isOpen']) {
+      if (cambios['isOpen'].currentValue) {
+        this.focoPrevio = typeof document !== 'undefined' ? document.activeElement : null;
+      } else if (this.focoPrevio instanceof HTMLElement) {
+        this.focoPrevio.focus();
+        this.focoPrevio = null;
+      }
+    }
+  }
 
   constructor(
     private fb: FormBuilder,
@@ -135,5 +156,9 @@ export class AddDiaryModalComponent implements OnInit {
     this.diaryForm.reset();
     this.removeImage();
     this.close.emit();
+    if (this.focoPrevio instanceof HTMLElement) {
+      this.focoPrevio.focus();
+      this.focoPrevio = null;
+    }
   }
 }

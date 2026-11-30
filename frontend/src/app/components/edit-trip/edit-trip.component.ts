@@ -483,11 +483,11 @@ export class EditTripComponent implements OnInit {
         );
       }
 
-      // Obtiene los destinos nuevos desde el formulario
+      // Obtiene los destinos nuevos desde el formulario (textos recortados)
       const newLocations: TripLocationDTO[] = this.locations.value.map((loc: any) => ({
-        locality: loc.locality,
-        province: loc.province,
-        country: loc.country,
+        locality: (loc.locality as string)?.trim(),
+        province: (loc.province as string | null)?.trim() || null,
+        country: (loc.country as string)?.trim(),
         start_date: loc.start_date,
         end_date: loc.end_date
       }));

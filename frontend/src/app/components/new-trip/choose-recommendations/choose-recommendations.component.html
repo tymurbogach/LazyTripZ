@@ -7,6 +7,7 @@
     <button 
       type="button"
       (click)="toggleRecommendation(recommendation)"
+      [attr.aria-pressed]="isRecommendationSelected(recommendation)"
       [ngClass]="{
           'bg-gray-800/70 hover:bg-gray-700/70 text-white/85': isRecommendationSelected(recommendation),
           'bg-gray-300/55 hover:bg-gray-400/55 text-black/85': !isRecommendationSelected(recommendation)
@@ -14,7 +15,7 @@
       class="flex flex-row gap-2 items-center px-4 py-2 rounded-lg shadow-lg cursor-pointer transition-colors"
     >
       <!-- Icono representativo de la recomendación -->
-      <span 
+      <span aria-hidden="true"
         [ngClass]="{
             'text-white/85': isRecommendationSelected(recommendation),
             'text-black/55': !isRecommendationSelected(recommendation)

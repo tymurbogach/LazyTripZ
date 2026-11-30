@@ -1,10 +1,12 @@
 <button 
-    (mousedown)="toggleShowPasswd()" 
-    (mouseup)="toggleShowPasswd()" 
+    type="button"
+    (click)="toggleShowPasswd()" 
+    aria-label="Mostrar contraseña"
+    [attr.aria-pressed]="isPasswdVisible"
     class="p-2 grid items-center absolute top-1/2 -translate-y-1/2 right-2 text-neutral-600 cursor-pointer rounded-full
         hover:bg-neutral-400/50 transition-all">
     
-    <mat-icon class="material-symbols-outlined">
+    <mat-icon class="material-symbols-outlined" aria-hidden="true">
         {{ currentIcon }}
     </mat-icon>
 </button>

@@ -17,6 +17,8 @@
                 [id]="name" 
                 [name]="name" 
                 [required]="isRequired"
+                [attr.aria-label]="label"
+                [attr.autocomplete]="autocomplete"
                 placeholder=" " 
                 (focus)="onFocus()"
                 (blur)="onBlur(); onInputChange($event)"
@@ -29,7 +31,7 @@
                 'top-1 text-xs -translate-y-0': hasFocus || formControl.value,
                 'top-1/2 text-base -translate-y-1/2': !hasFocus && !formControl.value
             }">
-                {{ label }}
+                {{ label }}@if (isRequired) {<span aria-hidden="true">*</span>}
             </span>
 
             <span 
@@ -43,9 +45,9 @@
                 @if (isChecking) {
                     <app-spinner></app-spinner>
                 } @else if (check) {
-                    <mat-icon class="material-symbols-outlined">verified</mat-icon>
+                    <mat-icon class="material-symbols-outlined" aria-hidden="true">verified</mat-icon>
                 } @else if (checkError || errorMessage) {
-                    <mat-icon class="material-symbols-outlined">error</mat-icon>
+                    <mat-icon class="material-symbols-outlined" aria-hidden="true">error</mat-icon>
                 }
             </span>
 
@@ -55,11 +57,11 @@
         </label>
 
         @if (checkError) {
-            <span @fadeInOut class="absolute left-4 -bottom-5 text-sm font-semibold text-red-600">{{ checkError }}</span>
+            <span @fadeInOut role="alert" class="absolute left-4 -bottom-5 text-sm font-semibold text-red-600">{{ checkError }}</span>
         }
 
         @if (errorMessage) {
-            <span @fadeInOut class="absolute left-4 -bottom-5 text-sm font-semibold text-red-600">{{ errorMessage }}</span>
+            <span @fadeInOut role="alert" class="absolute left-4 -bottom-5 text-sm font-semibold text-red-600">{{ errorMessage }}</span>
         }
     </div>
 }

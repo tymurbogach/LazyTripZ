@@ -4,9 +4,11 @@
 
   <!-- Marcador menú tipo bookmark -->
   <button (click)="toogleOptions()"
+    aria-label="Opciones del diario"
+    [attr.aria-expanded]="expand"
     class="flex justify-center w-16 h-16 items-center transition-all duration-800 cursor-pointer text-white bookmark-shape"
     [ngClass]="expand ? 'rotate-180' : 'rotate-0'">
-    <mat-icon class="material-symbols">settings</mat-icon>
+    <mat-icon class="material-symbols" aria-hidden="true">settings</mat-icon>
   </button>
 
   @if (expand) {
@@ -15,15 +17,17 @@
         (click)="editDiary()"
                 class="items-center justify-center w-10 h-10 rounded-full bg-neutral-200 
                 text-gray-700 shadow-md transition duration-200 hover:text-green-600 hover:bg-green-100 cursor-pointer flex"
-        title="Editar diario">
-        <mat-icon class="material-symbols-outlined">edit_document</mat-icon>
+        title="Editar diario"
+        aria-label="Editar diario">
+        <mat-icon class="material-symbols-outlined" aria-hidden="true">edit_document</mat-icon>
       </button>
       <button @fadeInOut
         (click)="deleteDiary()"
                 class="items-center justify-center w-10 h-10 rounded-full bg-red-500/80
                 text-white shadow-md transition duration-200 hover:bg-red-600 cursor-pointer flex"
-        title="Eliminar diario">
-        <mat-icon class="material-symbols">close</mat-icon>
+        title="Eliminar diario"
+        aria-label="Eliminar diario">
+        <mat-icon class="material-symbols" aria-hidden="true">close</mat-icon>
       </button>
     </div>
   }

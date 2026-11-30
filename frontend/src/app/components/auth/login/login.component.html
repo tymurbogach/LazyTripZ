@@ -2,6 +2,8 @@
     <fieldset class="grid grid-cols-1 grid-rows-2 gap-4">
         <app-input
             label="Usuario / Email"
+            [name]="'username'"
+            autocomplete="username"
             [formGroup]="form"
             [formControl]="usernameControl"
             [value]="user"
@@ -10,6 +12,8 @@
         </app-input>
         <app-input
             label="Contrase&ntilde;a"
+            [name]="'password'"
+            autocomplete="current-password"
             [type]="InputType.password"
             [formGroup]="form"
             [formControl]="passwordControl"

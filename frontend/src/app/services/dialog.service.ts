@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { DialogComponent } from '../components/utilities/dialog/dialog.component';
 import { firstValueFrom } from 'rxjs';
 
@@ -53,7 +54,8 @@ export class DialogService {
   };
 
   constructor(
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private snackBar: MatSnackBar
   ) { }
 
   private openDialog(options: DialogOptions): Promise<any> {
@@ -96,12 +98,11 @@ export class DialogService {
     return result?.success || false;
   }
 
-  success(message: string, options: Partial<DialogOptions> = {}): Promise<any> {
-    return this.openDialog({
-      icon: DialogIcon.SUCCESS,
-      message,
-      ...options
-    });
+  // Los éxitos son solo informativos: se avisan con snackbar y no
+  // bloquean la pantalla con un diálogo.
+  success(message: string, options: { duration?: number } = {}): Promise<undefined> {
+    this.snackBar.open(message, 'Cerrar', { duration: options.duration ?? 4000 });
+    return Promise.resolve(undefined);
   }
 
   error(message: string, options: Partial<DialogOptions> = {}): Promise<any> {

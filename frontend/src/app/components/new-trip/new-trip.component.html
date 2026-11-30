@@ -11,10 +11,10 @@
     </div>
     @switch (currentStep) {
       @case (1) {
-        <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 mt-5 text-center">Elija sus Destinos</h2>
+        <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 mt-5 text-center">Elige tus destinos</h2>
       }
       @case (2) {
-        <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 mt-5 text-center">Elija sus Actividades</h2>
+        <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 mt-5 text-center">Elige tus actividades</h2>
       }
       @case (3) {
         <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 mt-5 text-center">
@@ -91,7 +91,7 @@
 
         <!-- Mensaje de error -->
         @if (showValidationWarning) {
-          <div id="validation-warning"
+          <div id="validation-warning" role="alert"
             class="bg-red-50 border-l-4 border-red-500 p-3 sm:p-4 rounded-lg">
             <div class="flex">
               <div class="flex-shrink-0">

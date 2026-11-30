@@ -45,6 +45,9 @@ Contexto:
 - Gates no disponibles: push a GitHub y acceso a la Pi (requieren autorización explícita). La comprobación real de Gemini y OpenWeather usa claves locales y consume cuota.
 - Familias de modelos (desde 2026-11-30): orquestador Claude Opus 5.5; escritor, escritor de tests y crítico en muse-spark (OpenCode);
   revisor Claude (subagente, otra familia que el escritor). F02-F10 tuvieron revisor de la misma familia que el escritor; la auditoría lo compensa.
+- Cambio (2026-11-30, tras dos límites de uso de Claude y la indicación del usuario de que Claude solo orqueste): F13, F14, F17, F16 y
+  F12 los revisa el agente OpenCode `revision` (muse-spark xhigh, misma familia que el escritor: límite conocido). El gate y el
+  navegador los ejecuta siempre el orquestador. F15 (riesgo de datos) y la revisión final de entrega mantienen el revisor Claude.
 
 ## 3. Arquitectura y tecnología
 
@@ -133,8 +136,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
 | F10 | Despliegue reproducible | F02 | Completada |
-| F13 | Accesibilidad y UX | F09 | Pendiente (6.º, siguiente) |
-| F14 | Robustez del wizard y RxJS | F09 | Pendiente (7.º) |
+| F14 | Robustez del wizard y RxJS | F09 | Pendiente (7.º, siguiente) |
 | F15 | Borrado de cuenta | F18, F19 | Pendiente (8.º) |
 | F17 | Formato Pint del backend | F15 | Pendiente (9.º) |
 | F16 | CI: tests frontend, auditorías, Pint, Node LTS, arm64 | F17 | Pendiente (10.º) |
@@ -317,19 +319,26 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
 ### F13: Accesibilidad y UX
 
-- Tareas: nombres accesibles en todos los campos y botones de icono; `aria-pressed` en selectores; `lang="es"` y fechas `es-ES`;
-  recorte del paso de destinos; erratas y tono "tú"; snackbar para éxitos; `meta description`; chevrons del acordeón;
-  la comprobación de usuario o email del registro se hace con debounce o al salir del campo (m4), no por tecla;
-  el diálogo del diario muestra el motivo de un 422 (hoy dice solo "Error al añadir el diario"); fechas del wizard en `es-ES`.
-  Heredado de F11: `index.html` servido con `Cache-Control: no-cache` en el nginx del frontend (con el snippet de cabeceras, por la
-  herencia de `add_header`); en `docker/check-headers.sh`, comprobar esa cabecera, sonda de `CF-Connecting-IP` con 6 intentos que
-  explique el resultado, sonda 422 con un cubo de throttle propio y `fail` fuera de `$(...)`.
-- Aceptación: el árbol de accesibilidad del login, del registro y del wizard no tiene controles sin nombre; recorrido en navegador
-  a 390 px y 1400 px sin recortes; escribir un usuario de 12 caracteres no provoca 429; specs y build verdes.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-30). Nombres accesibles en campos y botones de icono (login, registro, wizard, diario, perfil,
+  cabecera, viaje), `aria-pressed` y `aria-expanded` ligados al estado real, regiones plegadas con `inert`, asterisco visible fuera del
+  nombre accesible, `lang="es"`, fechas `es-ES`, `meta description`, snackbar para éxitos, tono "tú" y erratas. El login ya no consulta
+  la disponibilidad del usuario; el registro la consulta al salir del campo; `autocomplete` en las contraseñas. Los modales del diario
+  son diálogos reales (foco atrapado, Escape, foco devuelto). Mensajes de validación del backend en español (`lang/es`, `APP_LOCALE=es`).
+  Heredado de F11: `index.html` con `Cache-Control: no-cache` y sondas de `check-headers.sh` corregidas.
+- Gate orquestador (`logs/F13-final/`): 115/115 (401 aserciones), `ng build` OK, `ng test` 42/42 (specs de accesibilidad con un helper
+  que calcula nombres como el navegador), `check-headers.sh` 34 PASS en las dos entradas. Navegador real a 390 px y 1400 px: sin
+  controles sin nombre, sin desbordes, sin violaciones CSP; 422 del diario en español.
+- Revisión 1 (Claude): `VERDICT: BLOCKED: docker/check-headers.sh still calls fail inside $(...) in header_count, and the CF-Connecting-IP probe does not print what its result means.`
+  Reparación acotada; el gate del orquestador encontró después dos fallos (asterisco visible eliminado y "today" sin traducir) que
+  corrigió un escritor en una ronda pequeña. Revisión 2 (OpenCode `revision`, misma familia): `VERDICT: OK`.
+- A F14: `aria-hidden` en iconos decorativos (`edit-diary-modal`, `trip.component`), `id` duplicado en `search-google-places` con varios
+  destinos, `provideAnimations` redundante, `toPromise` en `diaries.component.ts`. A F12: `APP_LOCALE=es` en `phpunit.xml` para que los tests no dependan del `.env` local.
+- Commit: `F13: accesibilidad real, textos en espanol y despliegues sin cache vieja`.
 
 ### F14: Robustez del wizard y RxJS
 
+- Heredado de F13: `aria-hidden` en iconos decorativos de `edit-diary-modal` y `trip.component`, `id` único en `search-google-places`,
+  un solo proveedor de animaciones, `toPromise` de `diaries.component.ts`.
 - Tareas: si falla un paso tras crear el viaje, borrarlo y avisar; mensajes de error en español también para el 429 del clima; pedir recomendaciones después de guardar destinos;
   `takeUntilDestroyed` en `valueChanges`, `paramMap`, `queryParams` y en el polling; `firstValueFrom` en lugar de `toPromise`.
 - Aceptación: spec que simula fallo en destinos y comprueba la llamada de borrado; 0 usos de `toPromise`; recorrido del wizard en navegador sin errores.
@@ -387,6 +396,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
     seguridad, instalación local y Docker, tests sin exagerar. PROYECTO.md: 23 categorías, roles `admin|user`.
   - [ ] `AGENTS.md` (cobertura de tests real, `php ^8.3`, URL de OpenWeather), `backend/AGENTS.md` (Apache, sin `WeatherSyncService`),
     `frontend/AGENTS.md` (proxy `/api`, `/auth/google`, `/storage`).
+  - [ ] Heredado de F13: `APP_LOCALE=es` en `phpunit.xml`.
   - [ ] Heredado de F20: test de `max:23` que pueda fallar, tests de refresco solo pendiente y de `PUT` lejano, `stopOnFirstFailure()`
     en validadores de arrays, comentario de `AppServiceProvider`, mensaje en inglés de `LocationTripController`.
   - [ ] Higiene de la auditoría (m12): docblocks de tests "hoy en ROJO", FormRequests sin uso, alias de `WeatherSyncService`,
@@ -415,6 +425,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F18 | Subidas con nombre del servidor (sin XSS almacenado), diario sin datos de co-miembros, token solo al propio origen, `prompt_template` oculto, LIKE escapado, privacidad veraz | Tests independientes rojos→verdes; 73/73 + 22/22; revisión `VERDICT: OK` + reparación pedida | `F18: cierra XSS por subida, datos del diario y token a terceros` |
 | F19 | Google ya no permite tomar cuentas (verificación exigida, sin sobrescribir vínculos, email cambiado pierde verificación); contraseña actual para credenciales; intercambio y `state` robustos | Tests independientes; 97/97 + 26/26; revisión `BLOCKED` (2 tomas reproducidas) → reparación → `VERDICT: OK` | `F19: cierra la toma de cuenta por Google y exige la contrasena actual` |
 | F20 | Clima con cupo compartido, sin duplicados y con fallos visibles; viajes lejanos sin error; URL de OpenWeather compatible; límites de arrays y mascotas; tests de F08 | 114/114 + 26/26; revisión `BLOCKED` (500 en PUT y ruta sin límite) → reparación → `VERDICT: OK` | `F20: limita y hace visible el clima y cubre los fixes de IA` |
+| F13 | Controles con nombre accesible, diálogos reales, `es-ES` y validación en español, login sin consultas de disponibilidad, `index.html` sin caché | 115/115 + 42/42 + `check-headers.sh` + navegador a 390/1400 px; revisión `BLOCKED` → reparación → arreglo de gate → `VERDICT: OK` (OpenCode) | `F13: accesibilidad real, textos en espanol y despliegues sin cache vieja` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -422,5 +433,5 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- Siguiente fase: F13 (F21, F11, F18, F19 y F20 completadas). Después F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
+- En pausa a petición del usuario tras F13 (2026-11-30). Siguiente fase: F14. Después F15, F17, F16 y F12, y al final el gate de entrega completo.
 - Esfuerzo recomendado: high.

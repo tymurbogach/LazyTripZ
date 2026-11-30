@@ -2,9 +2,10 @@
     <div class="md:hidden relative pt-3 pb-1 flex justify-center">
         <button 
             [routerLink]="['/dashboard']" 
+            aria-label="Volver al panel"
             class="flex p-0.5 absolute left-2 lg:left-10 top-1/2 -translate-y-1/2 cursor-pointer rounded-full hover:bg-neutral-400/60 transition-all duration-200"
         >
-            <mat-icon class="material-symbols-outlined !flex items-center justify-center !text-xl">arrow_back</mat-icon>
+            <mat-icon class="material-symbols-outlined !flex items-center justify-center !text-xl" aria-hidden="true">arrow_back</mat-icon>
         </button>
         <div class="font-bold text-xl self-center">
             <h1>{{ currentLocation }}</h1>
@@ -14,9 +15,10 @@
     <div class="hidden relative py-2 md:flex flex-row gap-2 justify-center items-center transition-all duration-500 overflow-hidden">
         <button 
             [routerLink]="['/dashboard']" 
+            aria-label="Volver al panel"
             class="flex p-0.5 absolute left-2 lg:left-10 top-1/2 -translate-y-1/2 cursor-pointer rounded-full hover:bg-neutral-400/60 transition-all duration-200"
         >
-            <mat-icon class="material-symbols-outlined !flex items-center justify-center !text-xl">arrow_back</mat-icon>
+            <mat-icon class="material-symbols-outlined !flex items-center justify-center !text-xl" aria-hidden="true">arrow_back</mat-icon>
         </button>
 
         @for (location of locations; track $index) {
@@ -55,10 +57,12 @@
         </div>
         
         <button (click)="expandMenu()" 
+                aria-label="Mostrar destinos"
+                [attr.aria-expanded]="expand"
                 class="md:hidden  p-1 flex self-center cursor-pointer rounded-full hover:bg-neutral-400/60 transition-all duration-800"
                 [ngClass]="expand ? 'rotate-180' : 'rotate-0'"
         >
-            <mat-icon class="material-symbols-outlined">expand_more</mat-icon>
+            <mat-icon class="material-symbols-outlined" aria-hidden="true">expand_more</mat-icon>
         </button>
     }
 </div>

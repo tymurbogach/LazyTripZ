@@ -14,6 +14,8 @@
         <app-input
             label="Usuario"
             [name]="'username'"
+            autocomplete="username"
+            [checkAvailability]="true"
             [formGroup]="form"
             [formControl]="usernameControl"
             [value]="username"
@@ -26,6 +28,8 @@
         <app-input
             label="Email"
             [name]="'email'"
+            autocomplete="email"
+            [checkAvailability]="true"
             [formGroup]="form"
             [formControl]="emailControl"
             [value]="email"
@@ -38,6 +42,7 @@
         <app-input
             label="Contrase&ntilde;a"
             [name]="'password'"
+            autocomplete="new-password"
             [type]="InputType.password"
             [formGroup]="form"
             [formControl]="passwordControl"
@@ -51,6 +56,7 @@
         <app-input
             label="Confirma la contrase&ntilde;a"
             [name]="'confirmPassword'"
+            autocomplete="new-password"
             [type]="InputType.password"
             [formGroup]="form"
             [formControl]="confirmPasswordControl"

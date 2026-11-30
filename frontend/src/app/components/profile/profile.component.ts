@@ -6,6 +6,7 @@ import { User, Response } from '../../interfaces/response.interface';
 import { SpinnerComponent } from "../utilities/spinner/spinner.component";
 
 import { MatIconModule } from '@angular/material/icon';
+import { mensajeError } from '../../utils/error-mensaje';
 
 @Component({
   selector: 'app-profile',
@@ -118,17 +119,7 @@ export class ProfileComponent implements OnInit {
 
   // Extrae el primer mensaje de validación del 422 para mostrarlo tal cual.
   private mensajeError(err: { error?: { message?: string; data?: unknown } }, defecto: string): string {
-    const datos = err?.error?.data;
-    if (datos && typeof datos === 'object') {
-      for (const valor of Object.values(datos)) {
-        const lista = Array.isArray(valor) ? valor : [valor];
-        const texto = lista.find((v): v is string => typeof v === 'string');
-        if (texto) {
-          return texto;
-        }
-      }
-    }
-    return err?.error?.message || defecto;
+    return mensajeError(err, defecto);
   }
 
   cambiarPassword(): void {

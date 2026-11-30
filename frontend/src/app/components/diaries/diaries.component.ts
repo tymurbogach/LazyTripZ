@@ -11,6 +11,7 @@ import { EditDiaryModalComponent } from './edit-diary-modal/edit-diary-modal.com
 import { SpinnerComponent } from '../utilities/spinner/spinner.component';
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { OptionsDiaryComponent } from './options-diary/options-diary.component';
+import { mensajeError } from '../../utils/error-mensaje';
 
 @Component({
   selector: 'app-diaries',
@@ -42,6 +43,11 @@ export class DiariesComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadDiaries();
+  }
+
+  // Extrae el primer mensaje de validación del 422 para mostrarlo tal cual.
+  private mensajeError(err: { error?: { message?: string; data?: unknown } }, defecto: string): string {
+    return mensajeError(err, defecto);
   }
 
   private loadDiaries(): void {
@@ -123,7 +129,7 @@ export class DiariesComponent implements OnInit {
         },
         error: (error) => {
           console.error('Error adding diary:', error);
-          this.dialogService.error('Error al añadir el diario');
+          this.dialogService.error(this.mensajeError(error, 'Error al añadir el diario'));
         }
       });
   }
@@ -141,8 +147,8 @@ export class DiariesComponent implements OnInit {
           this.dialogService.success('Diario actualizado correctamente');
           this.loadDiaries();
         },
-        error: () => {
-          this.dialogService.error('Error al actualizar el diario');
+        error: (error) => {
+          this.dialogService.error(this.mensajeError(error, 'Error al actualizar el diario'));
         }
       });
   }

@@ -1,7 +1,8 @@
 <!-- Fondo oscuro -->
 @if (isOpen) {
   <div @backdropAnim
-    class="fixed inset-0 z-50 flex items-center justify-center px-3 py-4 bg-black/60 backdrop-blur-sm">
+    class="fixed inset-0 z-50 flex items-center justify-center px-3 py-4 bg-black/60 backdrop-blur-sm"
+    role="dialog" aria-modal="true" aria-labelledby="edit-diary-title" cdkTrapFocus cdkTrapFocusAutoCapture>
     <!-- Tarjeta modal con estética cuaderno de viaje -->
     <div @modalAnim class="modal-card w-full max-w-xl relative">
       <!-- Anillas decorativas (guiño al diseño de las tarjetas de diario) -->
@@ -13,23 +14,24 @@
       <!-- Cabecera -->
       <div class="modal-header">
         <div class="flex items-center gap-2">
-          <mat-icon class="header-icon">edit_document</mat-icon>
-          <h2 class="modal-title">Editar entrada</h2>
+          <mat-icon class="header-icon" aria-hidden="true">edit_document</mat-icon>
+          <h2 id="edit-diary-title" class="modal-title">Editar entrada</h2>
         </div>
-        <button (click)="closeModal()" class="close-btn" type="button" title="Cerrar">
-          <mat-icon>close</mat-icon>
+        <button (click)="closeModal()" class="close-btn" type="button" title="Cerrar" aria-label="Cerrar">
+          <mat-icon aria-hidden="true">close</mat-icon>
         </button>
       </div>
       <!-- Formulario -->
       <form [formGroup]="diaryForm" (ngSubmit)="onSubmit()" class="modal-body">
         <!-- Descripción — área de texto con líneas de cuaderno -->
         <div class="field-group">
-          <label class="field-label">
-            <mat-icon class="label-icon">description</mat-icon>
+          <label class="field-label" for="edit-diary-description">
+            <mat-icon class="label-icon" aria-hidden="true">description</mat-icon>
             Descripción
           </label>
           <div class="textarea-wrapper">
             <textarea
+              id="edit-diary-description"
               formControlName="description"
               class="diary-textarea"
               rows="5"
@@ -73,16 +75,16 @@
         </div>
         <!-- Imagen -->
         <div class="field-group">
-          <label class="field-label">
-            <mat-icon class="label-icon">photo_camera</mat-icon>
+          <span class="field-label" id="edit-imagen-label">
+            <mat-icon class="label-icon" aria-hidden="true">photo_camera</mat-icon>
             Imagen <span class="optional-badge">opcional</span>
-          </label>
+          </span>
           <!-- Preview -->
           @if (imagePreview) {
             <div class="image-preview-wrapper">
               <img [src]="imagePreview" alt="Vista previa" class="image-preview" />
-              <button type="button" (click)="removeImage()" class="remove-image-btn" title="Quitar imagen">
-                <mat-icon>delete_outline</mat-icon>
+              <button type="button" (click)="removeImage()" class="remove-image-btn" title="Quitar imagen" aria-label="Quitar imagen">
+                <mat-icon aria-hidden="true">delete_outline</mat-icon>
               </button>
             </div>
           }
@@ -95,7 +97,7 @@
             @if (selectedImage) {
               <span class="filename">{{ selectedImage.name }}</span>
             }
-            <input #fileInput type="file" accept="image/*" (change)="onFileSelected($event)" class="hidden" />
+            <input #fileInput type="file" accept="image/*" aria-label="Imagen del diario" (change)="onFileSelected($event)" class="hidden" />
           </div>
         </div>
         <!-- Botones -->

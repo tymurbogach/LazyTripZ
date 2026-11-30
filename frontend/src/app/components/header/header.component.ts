@@ -71,7 +71,7 @@ export class HeaderComponent implements OnInit {
       next: (response: any) => {
         if (response.success) {
           localStorage.removeItem('authToken');
-          this.dialogService.success('Hasta la próxima!');
+          this.dialogService.success('¡Hasta la próxima!');
           this.router.navigate(['/auth/login']);
         } else {
           this.dialogService.error('Error al cerrar sesión');

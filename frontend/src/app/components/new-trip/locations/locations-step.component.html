@@ -8,14 +8,15 @@
       <button
         type="button"
         class="absolute top-2 right-2 text-2xl font-bold text-red-600 hover:text-red-800 leading-none"
-        (click)="onRemoveLocation(i)">
-        ×
+        (click)="onRemoveLocation(i)"
+        [attr.aria-label]="'Eliminar destino ' + (getFullLocation(i) || (i + 1))">
+        <span aria-hidden="true">×</span>
       </button>
     }
     <!-- Vista previa del destino seleccionado (ciudad, provincia, país) -->
-    <label class="block mb-1 font-medium">Destino</label>
+    <span class="block mb-1 font-medium" [attr.id]="'destino-label-' + i">Destino</span>
     <div class="w-full mb-2 p-2 rounded bg-gray-100 border border-gray-300 text-gray-500">
-      {{ getFullLocation(i) || 'Selecione un destino' }}
+      {{ getFullLocation(i) || 'Selecciona un destino' }}
     </div>
     <!-- Componente de búsqueda de lugares basado en Google Places -->
     <app-search-google-places
@@ -29,14 +30,16 @@
     </gmpx-place-picker>
     -->
     <!-- Selección de rango de fechas para la estancia en el destino -->
-    <label class="block mb-1 font-medium">Rango de fechas</label>
-    <div class="flex gap-2 items-center">
+    <span class="block mb-1 font-medium" [attr.id]="'rango-label-' + i">Rango de fechas</span>
+    <div class="flex gap-2 items-center" role="group" [attr.aria-labelledby]="'rango-label-' + i">
       <!-- Fecha de inicio -->
-      <input type="date" formControlName="start_date"
+      <label class="sr-only" [attr.for]="'inicio-' + i">Fecha de inicio del destino {{ i + 1 }}</label>
+      <input [attr.id]="'inicio-' + i" type="date" formControlName="start_date"
         class="w-[125px] max-w-[40vw] p-2 rounded border border-gray-300 bg-gray-100 text-sm"
         placeholder="Inicio" />
       <!-- Fecha de fin -->
-      <input type="date" formControlName="end_date"
+      <label class="sr-only" [attr.for]="'fin-' + i">Fecha de fin del destino {{ i + 1 }}</label>
+      <input [attr.id]="'fin-' + i" type="date" formControlName="end_date"
         class="w-[125px] max-w-[40vw] p-2 rounded border border-gray-300 bg-gray-100 text-sm"
         placeholder="Fin" />
     </div>

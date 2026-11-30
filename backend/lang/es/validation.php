@@ -1,0 +1,75 @@
+<?php
+
+// Mensajes de validación en español para las reglas que usa la app.
+// Claves basadas en los FormRequests y las validaciones de los controladores.
+return [
+    'required' => 'El campo :attribute es obligatorio.',
+    'string' => 'El campo :attribute debe ser texto.',
+    'min' => [
+        'string' => 'El campo :attribute debe tener al menos :min caracteres.',
+        'numeric' => 'El campo :attribute debe ser al menos :min.',
+        'array' => 'El campo :attribute debe tener al menos :min elementos.',
+        'file' => 'El campo :attribute debe pesar al menos :min kilobytes.',
+    ],
+    'max' => [
+        'string' => 'El campo :attribute no puede tener más de :max caracteres.',
+        'numeric' => 'El campo :attribute no puede ser mayor de :max.',
+        'array' => 'El campo :attribute no puede tener más de :max elementos.',
+        'file' => 'El campo :attribute no puede pesar más de :max kilobytes.',
+    ],
+    'email' => 'El campo :attribute debe ser un correo válido.',
+    'unique' => 'El :attribute ya está en uso.',
+    'confirmed' => 'La confirmación de :attribute no coincide.',
+    'date' => 'El campo :attribute debe ser una fecha válida.',
+    'before_or_equal' => 'El campo :attribute debe ser anterior o igual a :date.',
+    'after_or_equal' => 'El campo :attribute debe ser posterior o igual a :date.',
+    'image' => 'El campo :attribute debe ser una imagen.',
+    'mimes' => 'El campo :attribute debe ser un archivo de tipo: :values.',
+    'extensions' => 'El campo :attribute debe tener una extensión válida: :values.',
+    'array' => 'El campo :attribute debe ser una lista.',
+    'distinct' => 'El campo :attribute tiene un valor duplicado.',
+    'exists' => 'El :attribute seleccionado no existe.',
+    'integer' => 'El campo :attribute debe ser un número entero.',
+    'numeric' => 'El campo :attribute debe ser un número.',
+    'in' => 'El :attribute seleccionado no es válido.',
+    'boolean' => 'El campo :attribute debe ser verdadero o falso.',
+    'current_password' => 'La contraseña actual no es correcta.',
+
+    // Nombres de valores concretos (p. ej. "today" en before_or_equal:today).
+    'values' => [
+        'date' => [
+            'today' => 'hoy',
+            'tomorrow' => 'mañana',
+            'yesterday' => 'ayer',
+        ],
+    ],
+
+    'attributes' => [
+        'name' => 'nombre',
+        'username' => 'nombre de usuario',
+        'email' => 'correo electrónico',
+        'password' => 'contraseña',
+        'password_confirmation' => 'confirmación de la contraseña',
+        'current_password' => 'contraseña actual',
+        'number_phone' => 'teléfono',
+        'avatar' => 'avatar',
+        'image' => 'imagen',
+        'description' => 'descripción',
+        'date' => 'fecha',
+        'day' => 'fecha',
+        'locality' => 'localidad',
+        'province' => 'provincia',
+        'country' => 'país',
+        'start_date' => 'fecha de inicio',
+        'end_date' => 'fecha de fin',
+        'locations' => 'destinos',
+        'activities' => 'actividades',
+        'pets' => 'mascotas',
+        'query' => 'búsqueda',
+        'permission' => 'permiso',
+        'tripId' => 'viaje',
+        'adults' => 'adultos',
+        'children' => 'niños',
+        'transport' => 'transporte',
+    ],
+];

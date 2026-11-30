@@ -26,12 +26,13 @@ pass() {
 }
 
 # Cuenta cuántas veces aparece una cabecera (insensible a mayúsculas).
-# Si la URL no responde, falla como error de conexión, no como "0 veces".
+# No falla dentro de la función: devuelve 1 si la URL no responde y el
+# llamador imprime el FAIL fuera de $(...), para que el mensaje llegue al log.
 header_count() {
   local url="$1" header="$2"
   local headers
   if ! headers="$(curl -sS -D - -o /dev/null --max-time 15 "$url" 2>/dev/null)"; then
-    fail "URL inaccesible: ${url}"
+    return 1
   fi
   printf '%s' "$headers" | grep -ci "^${header}:" || true
 }
@@ -39,7 +40,9 @@ header_count() {
 check_exactly_once() {
   local url="$1" header="$2"
   local count
-  count="$(header_count "$url" "$header")"
+  if ! count="$(header_count "$url" "$header")"; then
+    fail "URL inaccesible: ${url}"
+  fi
   if [[ "$count" != "1" ]]; then
     fail "${header} aparece ${count} veces (esperada 1) en ${url}"
   fi
@@ -49,7 +52,9 @@ check_exactly_once() {
 check_absent() {
   local url="$1" header="$2"
   local count
-  count="$(header_count "$url" "$header")"
+  if ! count="$(header_count "$url" "$header")"; then
+    fail "URL inaccesible: ${url}"
+  fi
   if [[ "$count" != "0" ]]; then
     fail "${header} debe estar ausente en ${url} (aparece ${count} veces)"
   fi
@@ -62,6 +67,31 @@ for path in "/" "/api/recommendation_types" "/favicon.ico"; do
     check_exactly_once "${BASE}${path}" "$header"
   done
 done
+
+# Devuelve el valor de una cabecera de respuesta (vacío si falta).
+# No falla dentro de $(...): el llamador decide con fail fuera de la
+# sustitución, para que el mensaje de error llegue al log.
+header_value() {
+  local url="$1" header="$2"
+  curl -sS -D - -o /dev/null --max-time 15 "$url" 2>/dev/null \
+    | grep -i "^${header}:" | tr -d '\r' | cut -d: -f2- | xargs || true
+}
+
+# 1b. index.html con Cache-Control: no-cache, también en una ruta SPA
+# (cae al index.html vía try_files). Los recursos con hash mantienen
+# su caché por defecto (sin no-cache).
+for path in "/" "/dashboard"; do
+  cc="$(header_value "${BASE}${path}" "Cache-Control")"
+  if [[ "$cc" != *"no-cache"* ]]; then
+    fail "Cache-Control sin no-cache en ${BASE}${path} (valor='${cc:-ausente}')"
+  fi
+  pass "Cache-Control no-cache en ${BASE}${path} (valor='${cc}')"
+done
+cc_favicon="$(header_value "${BASE}/favicon.ico" "Cache-Control")"
+if [[ "$cc_favicon" == *"no-cache"* ]]; then
+  fail "favicon.ico no debería llevar no-cache (valor='${cc_favicon}')"
+fi
+pass "favicon.ico sin no-cache (valor='${cc_favicon:-ausente}')"
 
 # 2. Sin X-Powered-By en las tres entradas.
 for path in "/" "/api/recommendation_types" "/favicon.ico"; do
@@ -117,22 +147,24 @@ if [[ "$code_q" != "401" ]]; then
   fail "ruta con query devuelve ${code_q} (esperado 401 del backend)"
 fi
 pass "ruta y query intactas (?origen=check-headers -> 401 del backend, sin redirect)"
-# La query llega a Laravel: con ?username= en la URL y solo la contraseña en el
-# cuerpo, la validación se completa y el login falla con 401; sin la query
-# falta el identificador y Laravel responde 422.
+# La query llega a Laravel: con el identificador en el cuerpo y la contraseña
+# en la query, la validación se completa y el login falla con 401; sin la
+# contraseña falta un campo y Laravel responde 422. Cada sonda usa un cubo
+# de throttle propio gracias a su identificador único.
 probe_q="check-headers-q-$(date +%s)-$RANDOM"
-code_q_login="$(curl -sS -o /dev/null --max-time 15 -w "%{http_code}" -X POST "${BASE}/api/auth/login?username=${probe_q}" \
+code_q_login="$(curl -sS -o /dev/null --max-time 15 -w "%{http_code}" -X POST "${BASE}/api/auth/login?password=incorrecta-12345" \
   -H "Content-Type: application/json" \
-  -d '{"password":"incorrecta-12345"}' 2>/dev/null)"
+  -d "{\"username\":\"${probe_q}\"}" 2>/dev/null)"
 if [[ "$code_q_login" != "401" ]]; then
-  fail "query no llega a Laravel (?username=... con solo password devuelve ${code_q_login}, esperado 401)"
+  fail "query no llega a Laravel (?password=... con username en el cuerpo devuelve ${code_q_login}, esperado 401)"
 fi
-pass "query preservada (?username=... con solo password -> 401)"
+pass "query preservada (?password=... con username en el cuerpo -> 401)"
+probe_noq="check-headers-noq-$(date +%s)-$RANDOM"
 code_noq_login="$(curl -sS -o /dev/null --max-time 15 -w "%{http_code}" -X POST "${BASE}/api/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"password":"incorrecta-12345"}' 2>/dev/null)"
+  -d "{\"username\":\"${probe_noq}\"}" 2>/dev/null)"
 if [[ "$code_noq_login" != "422" ]]; then
-  fail "sin query el login devuelve ${code_noq_login} (esperado 422 por identificador ausente)"
+  fail "sin query el login devuelve ${code_noq_login} (esperado 422 por contraseña ausente)"
 fi
 pass "sin query el login -> 422 (contraste de la prueba de query)"
 
@@ -177,15 +209,29 @@ if [[ "$last" != "429" ]]; then
   fail "un X-Forwarded-For falsificado evade el throttle (sexto login devuelve ${last}, esperado 429)"
 fi
 pass "un X-Forwarded-For falsificado no evade el throttle (sexto login -> 429)"
-# Sonda informativa: CF-Connecting-IP rotatoria no debe cambiar el resultado.
-# Solo imprime, nunca falla: el borde no usa realip y la ignora.
+# Sonda informativa: CF-Connecting-IP rotatoria no debe cambiar el veredicto.
+# Solo imprime, nunca falla. Cómo leer el resultado:
+# - Si el sexto intento es 429, la entrada ignora la cabecera y todos los
+#   intentos comparten cubo (borde exterior): es lo esperado en :8081.
+# - Si todos son 401, la entrada aplica la cabecera de un salto privado de
+#   confianza y cada intento usa un cubo distinto (contenedor frontend
+#   directo): también es informativo, sin veredicto.
 probe_cf="check-headers-cf-$(date +%s)-$RANDOM"
-for i in 1 2 3; do
+for i in 1 2 3 4 5 6; do
   code_cf="$(curl -sS -o /dev/null --max-time 15 -w "%{http_code}" -X POST "${BASE}/api/auth/login" \
     -H "Content-Type: application/json" \
     -H "CF-Connecting-IP: 198.51.100.${i}" \
     -d "{\"username\":\"${probe_cf}\",\"password\":\"incorrecta-12345\"}" 2>/dev/null)"
-  echo "INFO: sonda CF-Connecting-IP ${i}/3 -> ${code_cf} (informativa, sin veredicto)"
+  echo "INFO: sonda CF-Connecting-IP ${i}/6 -> ${code_cf} (informativa, sin veredicto)"
 done
+# La sonda CF-Connecting-IP queda documentada con una sola línea final:
+# un 429 final indica que la entrada ignora la cabecera (un solo cubo
+# compartido); seis 401 indican que un salto privado de confianza aplicó la
+# cabecera (riesgo residual documentado, sin veredicto).
+if [[ "${code_cf}" == "429" ]]; then
+  echo "INFO: CF-Connecting-IP ignorada (final 429: un solo cubo compartido)"
+else
+  echo "INFO: CF-Connecting-IP aplicada por un salto privado de confianza (seis 401: riesgo residual documentado)"
+fi
 
 echo "OK: todas las comprobaciones pasan contra ${BASE}"

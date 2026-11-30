@@ -20,8 +20,9 @@
                         <span @fadeInOut>{{ suggestion.username }}</span>
                     </div>
                     <button @fadeInOut (click)="addUser(suggestion)" 
+                            aria-label="Añadir a {{ suggestion.username }}"
                             class="flex p-1 text-white cursor-pointer rounded-full hover:bg-gray-600 transition-all hover:scale-105 hover:shadow-md">
-                        <mat-icon class="material-symbols">person_add</mat-icon>
+                        <mat-icon class="material-symbols" aria-hidden="true">person_add</mat-icon>
                     </button>
                 </li>
             }
@@ -37,6 +38,7 @@
         <input 
             @fadeInOut
             type="text" 
+            aria-label="Buscar usuario"
             [(ngModel)]="searchTerm"
             (input)="onSearchUser()"
             placeholder="Buscar usuario..." 

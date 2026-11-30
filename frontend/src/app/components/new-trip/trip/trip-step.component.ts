@@ -111,6 +111,21 @@ export class TripStepComponent implements OnInit {
   }
 
   /**
+   * Devuelve el nombre accesible en español del botón de transporte.
+   * @param option Opción de transporte.
+   * @returns Nombre accesible del botón.
+   */
+  transportLabel(option: string): string {
+    switch (this.normalize(option)) {
+      case 'car': return 'Transporte: coche';
+      case 'bus': return 'Transporte: autobús';
+      case 'train': return 'Transporte: tren';
+      case 'plane': return 'Transporte: avión';
+      default: return `Transporte: ${option}`;
+    }
+  }
+
+  /**
    * Devuelve el nombre del ícono de Material para representar el medio de transporte.
    * @param option Opción de transporte.
    * @returns Nombre del ícono de Material.

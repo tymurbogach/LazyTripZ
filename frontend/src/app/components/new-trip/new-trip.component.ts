@@ -388,8 +388,8 @@ export class NewTripComponent implements OnInit {
       return;
     }
 
-    // Solicita confirmación al usuario para evitar envíos accidentales
-    this.dialogService.confirm('¿Desea crear el viaje?').then(confirmado => {
+    // Solicita confirmación para evitar envíos accidentales
+    this.dialogService.confirm('¿Quieres crear el viaje?').then(confirmado => {
       if (!confirmado) return;
 
       // Marca que el envío está en proceso para evitar duplicados
@@ -397,9 +397,10 @@ export class NewTripComponent implements OnInit {
 
       /**
        * Prepara el objeto base del viaje con los datos principales.
+       * Los textos se recortan para no guardar espacios de más.
        */
       const tripBase = {
-        name: this.form.value.name,
+        name: (this.form.value.name as string)?.trim(),
         adults: this.form.value.adults,
         children: this.form.value.children,
         transport: this.form.value.transport
@@ -412,11 +413,12 @@ export class NewTripComponent implements OnInit {
 
       /**
        * Prepara la lista de localizaciones del viaje.
+       * Los textos se recortan para no guardar espacios de más.
        */
       const locationsList: TripLocationDTO[] = this.form.value.locations.map((loc: any) => ({
-        locality: loc.locality,
-        province: loc.province,
-        country: loc.country,
+        locality: (loc.locality as string)?.trim(),
+        province: (loc.province as string | null)?.trim() || null,
+        country: (loc.country as string)?.trim(),
         start_date: loc.start_date,
         end_date: loc.end_date
       }));
