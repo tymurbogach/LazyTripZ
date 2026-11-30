@@ -1,5 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
+import { UserService } from '../../services/user.service';
+import { DialogService } from '../../services/dialog.service';
 import { User, Response } from '../../interfaces/response.interface';
 import { SpinnerComponent } from "../utilities/spinner/spinner.component";
 
@@ -20,7 +22,11 @@ export class ProfileComponent implements OnInit {
   uploadError: string | null = null;
   showInitials = false;
 
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private userService: UserService,
+    private dialogService: DialogService
+  ) {}
 
   ngOnInit(): void {
     this.getProfile();
@@ -102,5 +108,64 @@ export class ProfileComponent implements OnInit {
 
   handleImageError() {
     this.showInitials = true;
+  }
+
+  // Las cuentas que aún deben fijar contraseña no la conocen: el diálogo
+  // omite el campo de contraseña actual en ese caso.
+  private requiresCurrentPassword(): boolean {
+    return !this.userProfile?.must_set_password;
+  }
+
+  // Extrae el primer mensaje de validación del 422 para mostrarlo tal cual.
+  private mensajeError(err: { error?: { message?: string; data?: unknown } }, defecto: string): string {
+    const datos = err?.error?.data;
+    if (datos && typeof datos === 'object') {
+      for (const valor of Object.values(datos)) {
+        const lista = Array.isArray(valor) ? valor : [valor];
+        const texto = lista.find((v): v is string => typeof v === 'string');
+        if (texto) {
+          return texto;
+        }
+      }
+    }
+    return err?.error?.message || defecto;
+  }
+
+  cambiarPassword(): void {
+    this.dialogService.changePassword({ requireCurrentPassword: this.requiresCurrentPassword() }).then((respuesta) => {
+      if (!respuesta?.success || !respuesta.data) {
+        return;
+      }
+      this.authService.changePassword(respuesta.data.password, respuesta.data.confirmation, respuesta.data.currentPassword).subscribe({
+        next: (response: Response<User>) => {
+          if (response.success) {
+            this.dialogService.success('Contraseña cambiada');
+            this.getProfile();
+          }
+        },
+        error: (err) => {
+          this.dialogService.error(this.mensajeError(err, 'Error al cambiar la contraseña'));
+        }
+      });
+    });
+  }
+
+  cambiarEmail(): void {
+    this.dialogService.changeEmail({ requireCurrentPassword: this.requiresCurrentPassword() }).then((respuesta) => {
+      if (!respuesta?.success || !respuesta.data) {
+        return;
+      }
+      this.userService.changeEmail(respuesta.data.email, respuesta.data.currentPassword).subscribe({
+        next: (response: Response<User>) => {
+          if (response.success) {
+            this.userProfile = response.data;
+            this.dialogService.success('Email actualizado');
+          }
+        },
+        error: (err) => {
+          this.dialogService.error(this.mensajeError(err, 'Error al cambiar el email'));
+        }
+      });
+    });
   }
 }

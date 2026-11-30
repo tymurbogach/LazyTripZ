@@ -2,13 +2,39 @@
     <div class="w-16 h-16 rounded-full overflow-hidden">
         <img [src]="data.icon" alt="Icono mensaje" />
     </div>
-    
+
     <p mat-dialog-content class="px-4 text-lg text-gray-700 font-semibold">{{ data.message }}</p>
+
+    @if (data.setEmail) {
+        <mat-form-field class="w-5/6">
+            <mat-label>Nuevo email</mat-label>
+            <input matInput
+                type="email"
+                name="email"
+                [(ngModel)]="email"
+                required
+            />
+        </mat-form-field>
+    }
+
+    @if (requiresCurrentPassword()) {
+        <mat-form-field class="w-5/6">
+            <mat-label>Contraseña actual</mat-label>
+            <input matInput
+                type="password"
+                name="current_password"
+                autocomplete="current-password"
+                [(ngModel)]="currentPassword"
+                required
+            />
+        </mat-form-field>
+    }
 
     @if (data.setPassword) {
         <input
             type="password"
             name="password"
+            autocomplete="new-password"
             placeholder="Contraseña (mínimo 8 caracteres)"
             minlength="8"
             [(ngModel)]="password"
@@ -17,6 +43,7 @@
         <input
             type="password"
             name="password_confirmation"
+            autocomplete="new-password"
             placeholder="Confirma la contraseña"
             minlength="8"
             [(ngModel)]="confirmPassword"
@@ -28,24 +55,44 @@
             <p class="px-4 text-sm text-red-600 font-semibold">Las contraseñas no coinciden</p>
         }
     }
-  
+
     <div mat-dialog-actions class="flex w-full">
-        @if (data.setPassword) {
+        @if (data.setEmail) {
             <button
                 mat-button
                 (click)="onCancel()"
-                class="w-full px-6 py-2 font-semibold bg-gray-300/50 hover:bg-gray-300/80 active:bg-gray-400 text-gray-700 active:text-white 
+                class="w-full px-6 py-2 font-semibold bg-gray-300/50 hover:bg-gray-300/80 active:bg-gray-400 text-gray-700 active:text-white
+                        transition-colors cursor-pointer"
+            >
+                Cancelar
+            </button>
+
+            <button
+                mat-button
+                (click)="onConfirm()"
+                [disabled]="!email || (requiresCurrentPassword() && !currentPassword)"
+                class="w-full px-6 py-2 font-semibold bg-emerald-600/55 hover:bg-emerald-700/80 active:bg-emerald-800 text-white transition-colors
+                        cursor-pointer"
+            >
+                Aplicar
+            </button>
+
+        } @else if (data.setPassword) {
+            <button
+                mat-button
+                (click)="onCancel()"
+                class="w-full px-6 py-2 font-semibold bg-gray-300/50 hover:bg-gray-300/80 active:bg-gray-400 text-gray-700 active:text-white
                         transition-colors cursor-pointer"
             >
                 M&aacute;s tarde
             </button>
-        
+
             <button
                 mat-button
                 color="primary"
                 (click)="onConfirm()"
-                [disabled]="!password || password.length < 8 || password !== confirmPassword"
-                class="w-full px-6 py-2 font-semibold bg-emerald-600/55 hover:bg-emerald-700/80 active:bg-emerald-800 text-white transition-colors 
+                [disabled]="!password || password.length < 8 || password !== confirmPassword || (requiresCurrentPassword() && !currentPassword)"
+                class="w-full px-6 py-2 font-semibold bg-emerald-600/55 hover:bg-emerald-700/80 active:bg-emerald-800 text-white transition-colors
                         cursor-pointer"
             >
                 Aplicar
@@ -56,7 +103,7 @@
             <button
                 mat-button
                 (click)="onCancel()"
-                class="w-full px-6 py-2 font-semibold bg-gray-300/50 hover:bg-gray-300/80 active:bg-gray-400 text-gray-700 active:text-white 
+                class="w-full px-6 py-2 font-semibold bg-gray-300/50 hover:bg-gray-300/80 active:bg-gray-400 text-gray-700 active:text-white
                         transition-colors cursor-pointer"
             >
                 Cancelar
@@ -66,8 +113,8 @@
             mat-button
             color="primary"
             (click)="onConfirm()"
-            class="w-full px-6 py-2 font-semibold bg-emerald-600/55 hover:bg-emerald-700/80 active:bg-emerald-800 text-white transition-colors 
-                    cursor-pointer"
+            class="w-full px-6 py-2 font-semibold bg-emerald-600/55 hover:bg-emerald-700/80 active:bg-emerald-800 text-white transition-colors
+                        cursor-pointer"
         >
             Aceptar
         </button>

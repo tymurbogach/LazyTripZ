@@ -131,8 +131,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
 | F10 | Despliegue reproducible | F02 | Completada |
-| F19 | Credenciales y sesión | F07 | Pendiente (4.º, siguiente) |
-| F20 | Clima, cuotas y tests de IA | F08 | Pendiente (5.º) |
+| F20 | Clima, cuotas y tests de IA | F08 | Pendiente (5.º, siguiente) |
 | F13 | Accesibilidad y UX | F09 | Pendiente (6.º) |
 | F14 | Robustez del wizard y RxJS | F09 | Pendiente (7.º) |
 | F15 | Borrado de cuenta | F18, F19 | Pendiente (8.º) |
@@ -278,16 +277,24 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
 ### F19: Credenciales y sesión
 
-- Objetivo: cerrar M3, M4, m1 y m2 de la auditoría y cubrir los fixes de F04 sin test. Escritor de tests independiente.
-- Tareas:
-  - [ ] M3: al entrar con Google en una cuenta existente sin `google_id` y sin email verificado: exigir `email_verified` de Google,
-    rotar la contraseña local a aleatoria con `must_set_password=1`, revocar los tokens previos y marcar el email como verificado.
-  - [ ] M4: cambiar contraseña o email exige `current_password` (salvo `must_set_password`); tras cambiar la contraseña se revocan los demás tokens.
-  - [ ] m1: marca de un solo uso del intercambio con `Cache::add` (atómica) y vida no menor que la del token (7 días).
-  - [ ] m2: el `state` de OAuth se liga al navegador con una cookie httpOnly de vida corta y se compara en el callback.
-  - [ ] Tests para los fixes de F04 sin cobertura: el alta Google no recibe una contraseña conocida; la migración `changeme` sustituye el hash.
-- Aceptación: un test por punto, de comportamiento y capaz de fallar sin el fix; suite completa verde; frontend adaptado (campo de contraseña actual) con build y specs verdes.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-30).
+  - M3: entrar con Google en una cuenta existente exige `email_verified` de Google; si el email local no estaba verificado, la
+    contraseña rota a aleatoria con `must_set_password`, se revocan los tokens previos y el email queda verificado. Búsqueda por
+    `google_id` y después por email; una cuenta ligada a otro `google_id` se rechaza (`googleAccountMismatch`); sin verificación de
+    Google, `googleEmailNotVerified`. El avatar de Google se descarga solo tras aceptar. El callback ya no abre sesión web.
+  - M4: cambiar contraseña o email exige `current_password` (salvo `must_set_password`); cambiar el email anula `email_verified_at`;
+    cambiar la contraseña revoca los demás tokens.
+  - m1: marca de un solo uso con `Cache::add` durante 7 días. m2: `state` OAuth ligado a una cookie httpOnly y comparado con `hash_equals`.
+  - Frontend: contraseña actual en los diálogos, mensaje del 422, mensajes por código de error de Google, `autocomplete`.
+- Tests escritos antes por un escritor independiente (`CredentialSecurityTest`, `OAuthStateTest`; 10 rojos). Gate orquestador
+  (`logs/F19-final/`): 97/97 (336 aserciones), `ng build` OK, `ng test` 26/26.
+- Revisión 1: `VERDICT: BLOCKED: the Google link still allows takeover. Changing the email keeps email_verified_at (B1), and the callback overwrites a different google_id without checking Google's email_verified (B2). Both are reproduced. The m2 comparison also has no test that fails when it is removed.`
+  Reparación acotada con tests nuevos para cada toma de cuenta y para la comparación del `state`. Revisión 2: `VERDICT: OK` (mutaciones
+  de cada fix detectadas). Reparación del orquestador pedida: quitar el `Auth::guard('web')->login` sobrante y corregir sus comentarios.
+- A F15: test de que el orden de búsqueda (`google_id` antes que email) no se puede revertir; el alta con Google exige `email_verified`
+  y marca `email_verified_at`; spec del mapeo de códigos de error a mensajes en el login; un solo `save()` en la rotación.
+- Riesgo residual: el registro no verifica la propiedad del email (sin correo de verificación); con F19, ese caso ya no permite entrar en la cuenta de otro.
+- Commit: `F19: cierra la toma de cuenta por Google y exige la contrasena actual`.
 
 ### F20: Clima, cuotas y tests de IA
 
@@ -337,6 +344,8 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
     Las ubicaciones (`locations`) se comparten y nunca se borran. Ficheros tras el commit de la transacción.
   - `TripController::destroy` también borra los ficheros del diario del viaje (hoy los deja huérfanos), y `DiaryController::update`
     borra la imagen anterior solo después de confirmar la nueva fila.
+- Heredado de F19: test del orden de búsqueda del callback de Google; el alta con Google exige `email_verified` y marca
+  `email_verified_at`; spec del mapeo de errores de Google en el login; un solo `save()` en la rotación.
 - Tareas: endpoint de vista previa (viajes que requieren decisión y sus miembros), endpoint y servicio de borrado; en el perfil,
   botón con diálogo: decisión por viaje, confirmación explícita y contraseña; texto de privacidad.
 - Fuera de alcance: exportación de datos en la app (la privacidad la ofrece por email); payloads de `jobs`/`failed_jobs`.
@@ -397,6 +406,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F21 | Symfony sin avisos y `platform.php 8.3.0`; `.dockerignore` del frontend; copias de BD y storage con 600, rotación 7 y escritura atómica | Gate completo + dos deploys reales; revisión `BLOCKED` → reparación → `VERDICT: OK` | `F21: cierra avisos de Symfony y endurece las copias de deploy.sh` |
 | F11 | B2 reparado (producción desplegable), cabeceras únicas en las dos entradas, `/storage` sin script, IP real no falsificable por XFF, iconos de clima locales, CORS testado | 62/62 + 21/21 + `check-headers.sh` en las dos entradas + navegador real sin violaciones CSP; revisión OK con mayor → reparación → OK | `F11: repara el proxy de produccion y unifica cabeceras, CORS e IP real` |
 | F18 | Subidas con nombre del servidor (sin XSS almacenado), diario sin datos de co-miembros, token solo al propio origen, `prompt_template` oculto, LIKE escapado, privacidad veraz | Tests independientes rojos→verdes; 73/73 + 22/22; revisión `VERDICT: OK` + reparación pedida | `F18: cierra XSS por subida, datos del diario y token a terceros` |
+| F19 | Google ya no permite tomar cuentas (verificación exigida, sin sobrescribir vínculos, email cambiado pierde verificación); contraseña actual para credenciales; intercambio y `state` robustos | Tests independientes; 97/97 + 26/26; revisión `BLOCKED` (2 tomas reproducidas) → reparación → `VERDICT: OK` | `F19: cierra la toma de cuenta por Google y exige la contrasena actual` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -404,5 +414,5 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- Siguiente fase: F19 (F21, F11 y F18 completadas). Después F20, F13, F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
+- Siguiente fase: F20 (F21, F11, F18 y F19 completadas). Después F13, F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
 - Esfuerzo recomendado: high.

@@ -17,6 +17,8 @@ export interface DialogOptions {
   icon?: string;
   confirm?: boolean;
   setPassword?: boolean;
+  setEmail?: boolean;
+  requireCurrentPassword?: boolean;
   customButtons?: {
     confirm?: string;
     cancel?: string;
@@ -24,6 +26,19 @@ export interface DialogOptions {
   width?: string;
   disableClose?: boolean;
   panelClass?: string | string[];
+}
+
+// Datos que devuelve el diálogo de cambio de contraseña.
+export interface PasswordDialogData {
+  password: string;
+  confirmation: string;
+  currentPassword?: string;
+}
+
+// Datos que devuelve el diálogo de cambio de email.
+export interface EmailDialogData {
+  email: string;
+  currentPassword?: string;
 }
 
 @Injectable({
@@ -50,6 +65,8 @@ export class DialogService {
         icon: options.icon,
         confirm: options.confirm,
         setPassword: options.setPassword,
+        setEmail: options.setEmail,
+        requireCurrentPassword: options.requireCurrentPassword,
         customButtons: options.customButtons
       },
       width: options.width || this.defaultConfig.width,
@@ -103,11 +120,22 @@ export class DialogService {
     });
   }
 
-  async changePassword(options: Partial<DialogOptions> = {}): Promise<{ success: boolean; data?: string }> {
+  async changePassword(options: Partial<DialogOptions> = {}): Promise<{ success: boolean; data?: PasswordDialogData }> {
     return this.openDialog({
       icon: DialogIcon.INFO,
       message: 'Por seguridad, sustituye la contraseña por una nueva',
       setPassword: true,
+      requireCurrentPassword: true,
+      ...options
+    });
+  }
+
+  async changeEmail(options: Partial<DialogOptions> = {}): Promise<{ success: boolean; data?: EmailDialogData }> {
+    return this.openDialog({
+      icon: DialogIcon.INFO,
+      message: 'Escribe tu nuevo email',
+      setEmail: true,
+      requireCurrentPassword: true,
       ...options
     });
   }

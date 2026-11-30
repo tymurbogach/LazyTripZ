@@ -34,6 +34,12 @@ export const routes: Routes = [
                 component: AuthCallbackComponent
             },
             {
+                // El backend redirige aquí los errores de Google con ?err=...;
+                // LoginComponent muestra el mensaje en español de cada código.
+                path: "err",
+                component: LoginComponent
+            },
+            {
                 path: "",
                 redirectTo: "login",
                 pathMatch: "full"

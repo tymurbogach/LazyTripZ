@@ -31,8 +31,16 @@ class SessionTest extends TestCase
 
     private function googleCallbackResponse()
     {
-        $state = 'estado-de-sesion';
-        cache()->put('oauth_state_' . $state, true, now()->addMinutes(10));
+        // El navegador real pide primero /auth/google y reenvía sus cookies:
+        // sin la cookie de estado el callback se rechaza (F19 m2).
+        $redirect = $this->get('/auth/google');
+        $partes = parse_url((string) $redirect->headers->get('Location'));
+        parse_str($partes['query'] ?? '', $query);
+
+        $galletas = [];
+        foreach ($redirect->headers->getCookies() as $galleta) {
+            $galletas[$galleta->getName()] = $galleta->getValue();
+        }
 
         Socialite::fake('google', GoogleUser::fake([
             'id' => '1122334455',
@@ -41,7 +49,8 @@ class SessionTest extends TestCase
             'avatar' => null,
         ]));
 
-        return $this->get('/auth/google/callback?state=' . $state);
+        return $this->withUnencryptedCookies($galletas)
+            ->get('/auth/google/callback?state=' . ($query['state'] ?? ''));
     }
 
     public function test_logout_revoca_solo_el_token_actual(): void

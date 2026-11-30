@@ -26,9 +26,13 @@ export class AuthCallbackComponent implements OnInit {
           localStorage.setItem('authToken', response.data);
           this.authService.profile().subscribe((userResp: Response<any>) => {
             if (userResp.success && userResp.data?.must_set_password) {
-              this.dialogService.changePassword().then((res: any) => {
+              this.dialogService.changePassword({ requireCurrentPassword: false }).then((res) => {
                 if (res.success && res.data) {
-                  this.authService.changePassword(res.data.password, res.data.confirmation).subscribe();
+                  this.authService.changePassword(res.data.password, res.data.confirmation).subscribe({
+                    error: () => {
+                      this.dialogService.error('No se pudo fijar la contraseña');
+                    }
+                  });
                 }
               });
             }

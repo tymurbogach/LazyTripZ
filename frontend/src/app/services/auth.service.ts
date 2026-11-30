@@ -48,8 +48,12 @@ export class AuthService {
     return this.http.get<Response<any>>(`${this.serverUrl}/api/user`);
   }
 
-  changePassword(password: string, confirmation: string): Observable<Response<any>> {
-    return this.http.post<Response<any>>(`${this.serverUrl}/api/user/password`, { password, password_confirmation: confirmation });
+  changePassword(password: string, confirmation: string, currentPassword?: string): Observable<Response<any>> {
+    const body: Record<string, string> = { password, password_confirmation: confirmation };
+    if (currentPassword !== undefined) {
+      body['current_password'] = currentPassword;
+    }
+    return this.http.post<Response<any>>(`${this.serverUrl}/api/user/password`, body);
   }
 
   updateAvatar(file: File): Observable<Response<User>> {

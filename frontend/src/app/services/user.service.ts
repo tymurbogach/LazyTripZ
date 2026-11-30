@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Response } from '../interfaces/response.interface';
+import { Response, User } from '../interfaces/response.interface';
 
 @Injectable({
   providedIn: 'root'
@@ -19,6 +19,14 @@ export class UserService {
 
   updateProfile(data: any): Observable<Response<any>> {
     return this.http.put<Response<any>>(`${this.serverUrl}/api/user`, data);
+  }
+
+  changeEmail(email: string, currentPassword?: string): Observable<Response<User>> {
+    const body: Record<string, string> = { email };
+    if (currentPassword !== undefined) {
+      body['current_password'] = currentPassword;
+    }
+    return this.http.put<Response<User>>(`${this.serverUrl}/api/user`, body);
   }
 
   searchUsers(query: string, tripId: number): Observable<any> {

@@ -80,6 +80,16 @@
                     </div>
                     }
                 </div>
+                <div class="mt-8 flex flex-col sm:flex-row gap-4">
+                    <button (click)="cambiarPassword()"
+                        class="px-6 py-2 font-semibold rounded bg-emerald-600/70 hover:bg-emerald-700/80 active:bg-emerald-800 text-white transition-colors cursor-pointer">
+                        Cambiar contraseña
+                    </button>
+                    <button (click)="cambiarEmail()"
+                        class="px-6 py-2 font-semibold rounded bg-gray-300/60 hover:bg-gray-300/90 active:bg-gray-400 text-gray-700 active:text-white transition-colors cursor-pointer">
+                        Cambiar email
+                    </button>
+                </div>
             </div>
         </div>
         }

@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule, FormGroup, FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
-import { RouterModule, Router } from '@angular/router';
+import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { trigger, transition, style, animate } from '@angular/animations'; 
 
 import { InputType } from '../../../enum/input.enum';
@@ -43,6 +43,7 @@ export class LoginComponent implements OnInit {
 
   constructor(
     private router: Router,
+    private route: ActivatedRoute,
     private authService: AuthService,
     private dialogService: DialogService
   ) {}
@@ -51,6 +52,16 @@ export class LoginComponent implements OnInit {
     this.user = '';
     this.password = '';
     this.isLoading = false;
+    // El backend redirige aquí los errores de Google (/auth/err?err=...):
+    // cada código muestra un mensaje claro en español.
+    const codigo = this.route.snapshot.queryParamMap.get('err');
+    if (codigo === 'googleEmailNotVerified') {
+      this.dialogService.error('Google no confirmó tu email. Entra con tu contraseña o verifica el email en Google e inténtalo de nuevo.');
+    } else if (codigo === 'googleAccountMismatch') {
+      this.dialogService.error('Esta cuenta ya está vinculada a otra cuenta de Google. Entra con la cuenta de Google correcta.');
+    } else if (codigo === 'googleAuthFailed') {
+      this.dialogService.error('No se pudo entrar con Google. Inténtalo de nuevo.');
+    }
   }
 
   public login(): void {
