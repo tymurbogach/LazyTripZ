@@ -52,6 +52,20 @@ describe('authInterceptor', () => {
     req.flush({});
   });
 
+  it('does NOT add Authorization to Nominatim requests even with a token stored', () => {
+    localStorage.setItem(TOKEN_KEY, TOKEN);
+
+    http
+      .get('https://nominatim.openstreetmap.org/search?q=paris&format=json')
+      .subscribe();
+
+    const req = httpMock.expectOne(
+      'https://nominatim.openstreetmap.org/search?q=paris&format=json',
+    );
+    expect(req.request.headers.get('Authorization')).toBeNull();
+    req.flush([]);
+  });
+
   it('does NOT redirect nor clear the token on a 401 from the login request', () => {
     localStorage.setItem(TOKEN_KEY, TOKEN);
 

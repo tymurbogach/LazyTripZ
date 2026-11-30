@@ -131,8 +131,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
 | F10 | Despliegue reproducible | F02 | Completada |
-| F18 | Subidas seguras y datos expuestos | F11 | Pendiente (3.º, siguiente) |
-| F19 | Credenciales y sesión | F07 | Pendiente (4.º) |
+| F19 | Credenciales y sesión | F07 | Pendiente (4.º, siguiente) |
 | F20 | Clima, cuotas y tests de IA | F08 | Pendiente (5.º) |
 | F13 | Accesibilidad y UX | F09 | Pendiente (6.º) |
 | F14 | Robustez del wizard y RxJS | F09 | Pendiente (7.º) |
@@ -263,18 +262,19 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
 ### F18: Subidas seguras y datos expuestos
 
-- Objetivo: cerrar B1, M1 y M2 de la auditoría. Fase de seguridad: escritor de tests independiente antes del escritor.
-- Tareas:
-  - [ ] B1: diario (crear y editar) y avatar guardan con nombre y extensión elegidos por el servidor a partir del contenido
-    (`store()`/`hashName()`), con regla `extensions:` además de `mimes:`.
-  - [ ] M2: el listado del diario devuelve el autor con la forma mínima de F06 (`id`, `name`, `username`, `avatar_url`).
-  - [ ] M1: el interceptor añade el Bearer solo a peticiones del propio origen (URL relativa).
-  - [ ] `GET /api/recommendation_types` no expone `prompt_template`. La búsqueda de usuarios escapa `%` y `_`.
-  - [ ] Privacidad: corregir las frases falsas (cookie de 7 días, visibilidad de imágenes por enlace, Nominatim) para que describan el código.
-- Aceptación: tests de comportamiento (rojos antes, verdes después): un GIF políglota llamado `x.html` nunca se guarda con
-  extensión `.html`, `.js` ni `.svg`; el diario no devuelve `email`, `number_phone`, `google_id` ni `must_set_password` de nadie;
-  spec Karma: una petición a Nominatim sale sin `Authorization` y una a `/api` con él. Suite completa verde.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-11-30). B1: diario (crear y editar) y avatar guardan con `store()` (nombre y extensión del servidor
+  desde el contenido) y validan `extensions:` además de `mimes:`; un políglota `x.html` recibe 422 y nada se escribe en disco.
+  M2: el listado del diario devuelve el autor con `id`, `name`, `username`, `avatar_url`. M1: el interceptor solo añade el token, y
+  solo reacciona a un 401, en peticiones del propio origen. `prompt_template` oculto (los jobs lo leen de la BD por nombre).
+  Búsqueda de usuarios con `%` y `_` escapados. Privacidad: token en `localStorage` hasta 7 días, imágenes por enlace aleatorio,
+  Nominatim consultado por el navegador, nombre y coordenadas a OpenWeatherMap.
+- Tests escritos antes por un escritor independiente: `UploadSecurityTest` y `DataExposureTest` (7 rojos → verdes) y spec del
+  interceptor (1 rojo → verde). Gate orquestador (`logs/F18-final/`): 73/73 (237 aserciones, 0 risky), `ng build` OK, `ng test` 22/22.
+- Revisión: `VERDICT: OK`, con mutantes A-H. Reparación del orquestador pedida por el revisor (código exacto verificado por él):
+  aserciones en la rama 422 de los tres tests de políglotas (antes 0 aserciones, una regresión de B1 pasaba en verde), forma exacta
+  del autor en el test del diario, dos frases de privacidad y el 401 de terceros ignorado por el interceptor.
+- A F15: `DiaryController::update` borra la imagen anterior antes de guardar la nueva fila (si falla la BD, la fila apunta a un fichero borrado).
+- Commit: `F18: cierra XSS por subida, datos del diario y token a terceros`.
 
 ### F19: Credenciales y sesión
 
@@ -335,7 +335,8 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
     (salvo `avatars/default.jpg`), sus tokens de Passport (`oauth_access_tokens` y sus `oauth_refresh_tokens`, sin FK) y los viajes
     sin otros miembros o que el usuario decide borrar, con todos sus datos y ficheros.
     Las ubicaciones (`locations`) se comparten y nunca se borran. Ficheros tras el commit de la transacción.
-  - `TripController::destroy` también borra los ficheros del diario del viaje (hoy los deja huérfanos).
+  - `TripController::destroy` también borra los ficheros del diario del viaje (hoy los deja huérfanos), y `DiaryController::update`
+    borra la imagen anterior solo después de confirmar la nueva fila.
 - Tareas: endpoint de vista previa (viajes que requieren decisión y sus miembros), endpoint y servicio de borrado; en el perfil,
   botón con diálogo: decisión por viaje, confirmación explícita y contraseña; texto de privacidad.
 - Fuera de alcance: exportación de datos en la app (la privacidad la ofrece por email); payloads de `jobs`/`failed_jobs`.
@@ -395,6 +396,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F10 | Deploy reproducible: backup, claves Passport con dueño/permisos correctos, seed idempotente, smoke /up, .dockerignore, nginx con resolver; 6 reparaciones verificadas | Integración real: down -v → deploy EXIT 0, login RS256, 23 tipos, force-recreate sin romper login, segunda pasada idempotente; revisión `VERDICT: OK` | `F10: despliegue reproducible con backup, passport y smoke` |
 | F21 | Symfony sin avisos y `platform.php 8.3.0`; `.dockerignore` del frontend; copias de BD y storage con 600, rotación 7 y escritura atómica | Gate completo + dos deploys reales; revisión `BLOCKED` → reparación → `VERDICT: OK` | `F21: cierra avisos de Symfony y endurece las copias de deploy.sh` |
 | F11 | B2 reparado (producción desplegable), cabeceras únicas en las dos entradas, `/storage` sin script, IP real no falsificable por XFF, iconos de clima locales, CORS testado | 62/62 + 21/21 + `check-headers.sh` en las dos entradas + navegador real sin violaciones CSP; revisión OK con mayor → reparación → OK | `F11: repara el proxy de produccion y unifica cabeceras, CORS e IP real` |
+| F18 | Subidas con nombre del servidor (sin XSS almacenado), diario sin datos de co-miembros, token solo al propio origen, `prompt_template` oculto, LIKE escapado, privacidad veraz | Tests independientes rojos→verdes; 73/73 + 22/22; revisión `VERDICT: OK` + reparación pedida | `F18: cierra XSS por subida, datos del diario y token a terceros` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -402,5 +404,5 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- Siguiente fase: F18 (F21 y F11 completadas). Después F19, F20, F13, F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
+- Siguiente fase: F19 (F21, F11 y F18 completadas). Después F20, F13, F14, F15, F17, F16 y F12, y al final el gate de entrega completo.
 - Esfuerzo recomendado: high.

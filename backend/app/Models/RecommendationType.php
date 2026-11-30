@@ -18,6 +18,7 @@ class RecommendationType extends Model
     ];
 
     protected $hidden = [
+        'prompt_template',
         'created_at', 
         'updated_at'
     ];

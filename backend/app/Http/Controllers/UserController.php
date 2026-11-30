@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class UserController extends Controller
 {
@@ -70,8 +69,10 @@ class UserController extends Controller
         // Obtengo los IDs de los usuarios ya añadidos al viaje
         $addedUserIds = $trip->users()->pluck('users.id')->toArray();
 
-        // Realizo la búsqueda de usuarios que coincidan con el query y que no estén en los IDs de usuarios añadidos
-        $users = User::where('username', 'like', '%' . $param['query'] . '%')
+        // Realizo la búsqueda de usuarios que coincidan con el query y que no estén en los IDs de usuarios añadidos.
+        // Escapo los comodines de LIKE para que % y _ se busquen literales.
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $param['query']);
+        $users = User::whereRaw('username LIKE ? ESCAPE ?', ['%' . $escaped . '%', '\\'])
             ->whereNotIn('id', $addedUserIds)
             ->limit(3)
             ->get();
@@ -98,7 +99,7 @@ class UserController extends Controller
     public function updateAvatar(Request $request) {
         try {
             $request->validate([
-                'avatar' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+                'avatar' => 'required|image|mimes:jpeg,png,jpg,gif,webp|extensions:jpeg,png,jpg,gif,webp|max:5120',
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return $this->sendResponse(false, 'Validation error', $e->errors(), 422);
@@ -113,8 +114,8 @@ class UserController extends Controller
             }
 
             $image = $request->file('avatar');
-            $imageName = Str::random(40) . '.' . $image->getClientOriginalExtension();
-            $avatarPath = $image->storeAs('avatars', $imageName, 'public');
+            // Nombre y extensión los elige el servidor desde el contenido.
+            $avatarPath = $image->store('avatars', 'public');
 
             $user->avatar = $avatarPath;
             $user->save();

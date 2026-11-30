@@ -28,8 +28,8 @@
           Google Sign-In recibimos tu identificador de Google, nombre, correo
           electrónico y foto de perfil para crear y proteger tu cuenta. La foto
           se guarda en nuestro almacenamiento. El inicio de sesión crea un
-          token de acceso que se guarda en una cookie segura (7 días) y en tu
-          navegador.
+          token de acceso que se guarda en el localStorage de tu navegador
+          hasta 7 días (no en una cookie segura).
         </p>
       </section>
 
@@ -39,7 +39,9 @@
           Guardamos los viajes que creas: destinos y fechas, actividades,
           mascotas, diario (incluidas sus imágenes), previsiones de clima y
           recomendaciones generadas. Solo tú y los miembros de cada viaje
-          veis sus datos. Nada de un viaje es accesible desde fuera de él.
+          veis sus datos. Las imágenes del diario se sirven con un enlace
+          aleatorio imposible de adivinar, pero quien tenga ese enlace puede
+          ver la imagen sin iniciar sesión.
         </p>
       </section>
 
@@ -57,9 +59,10 @@
       <section>
         <h2 class="mb-3 text-xl font-semibold text-white">Clima y búsqueda de ciudades</h2>
         <p>
-          Para mostrar el clima y buscar ciudades se envía el nombre de la
-          ciudad a OpenWeatherMap y a Nominatim/OpenStreetMap. No se les envían
-          tus datos de cuenta.
+          Para mostrar el clima se envían el nombre del destino y sus
+          coordenadas a OpenWeatherMap. Para buscar ciudades, tu navegador
+          consulta Nominatim/OpenStreetMap directamente con el texto que
+          escribes; nunca envía tus datos de cuenta ni tu token de sesión.
         </p>
       </section>
 

@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class DiaryController extends Controller
 {
@@ -22,10 +21,16 @@ class DiaryController extends Controller
             return $this->sendResponse(false, 'No tienes acceso a este viaje', null, 403);
         }
 
-        $diaries = $trip->diaries()->with('user')->orderBy('date', 'desc')->get();
+        $diaries = $trip->diaries()->with('user:id,name,username,avatar')->orderBy('date', 'desc')->get();
         if ($diaries->isEmpty()) {
             return $this->sendResponse(false, 'No hay entradas en el diario para este viaje');
         }
+
+        // Forma mínima de F06: el autor sale con id, nombre, usuario y
+        // avatar_url; el resto (email, teléfono, avatar crudo...) no sale.
+        $diaries->each(function ($diary) {
+            $diary->user?->makeHidden(['avatar']);
+        });
 
         return $this->sendResponse(true, 'Diarios recuperados con éxito', $diaries);
     }
@@ -42,7 +47,7 @@ class DiaryController extends Controller
 
         try {
             $params = $request->validate([
-                'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+                'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
                 'description' => 'required|string|min:10|max:1000',
                 'date' => 'required|date|before_or_equal:today'
             ]);
@@ -55,8 +60,9 @@ class DiaryController extends Controller
             $imagePath = null;
             if ($request->hasFile('image')) {
                 $image = $request->file('image');
-                $imageName = Str::random(40) . '.' . $image->getClientOriginalExtension();
-                $imagePath = $image->storeAs('diaries', $imageName, 'public');
+                // Nombre y extensión los elige el servidor desde el
+                // contenido; el nombre del cliente nunca se conserva.
+                $imagePath = $image->store('diaries', 'public');
             }
 
             $diary = $trip->diaries()->create([
@@ -98,7 +104,7 @@ class DiaryController extends Controller
             $validated = $request->validate([
                 'description' => 'sometimes|required|string|min:10|max:1000',
                 'date' => 'sometimes|required|date|before_or_equal:today',
-                'image' => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
+                'image' => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048'
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return $this->sendResponse(false, 'Error en las validaciones', $e->errors(), 422);
@@ -120,10 +126,9 @@ class DiaryController extends Controller
                     Storage::disk('public')->delete($diary->image_path);
                 }
 
-                // Guardar nueva imagen
+                // Guardar nueva imagen con nombre y extensión del servidor.
                 $image = $request->file('image');
-                $imageName = Str::random(40) . '.' . $image->getClientOriginalExtension();
-                $validated['image_path'] = $image->storeAs('diaries', $imageName, 'public');
+                $validated['image_path'] = $image->store('diaries', 'public');
             }
 
             // Actualizar el diario
