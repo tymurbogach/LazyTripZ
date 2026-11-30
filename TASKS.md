@@ -149,10 +149,10 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 - Estado: **Completada con reserva** (2026-11-22/23, autorizada por el usuario).
 - Hecho y verificado en la Pi (vía `pi-ts`, Tailscale):
   - Contraseña restablecida de la cuenta que validaba `changeme` (usuario id 2, única con `must_set_password=1`). `Hash::check('changeme')` vale para **0 cuentas**, verificado sobre todos los usuarios. El afectado debe entrar con Google.
-  - `secrets/pi.sops.env` con `GEMINI_MODEL=gemini-2.5-flash`; `homelab-secrets validate` OK; commit firmado `02a6c4e` en el submódulo **sin push** (decisión del usuario) y commit homelab `81c8810` (puntero + `LOG_CHANNEL` + línea en `pi/README.md`).
+  - `secrets/pi.sops.env` con `GEMINI_MODEL=gemini-2.5-flash`; `homelab-secrets validate` OK; commit firmado `02a6c4e` en el submódulo y commit homelab `81c8810` (puntero + `LOG_CHANNEL` + línea en `pi/README.md`). Publicados el 2026-11-30 junto con `c74936e` (`GEMINI_MODEL` a `2.5-flash` en el scope `pc`) y el puntero homelab `8010379`; `homelab-secrets-sync --apply` regeneró `60-secrets.conf` con `2.5-flash`.
   - Compose de la Pi aplicado por scp (md5 idéntico al local): `LOG_CHANNEL=stderr` activo en backend y worker, `docker compose config -q` OK, contenedores recreados y sanos, `config('log.default')` verificado.
   - `laravel.log` truncado de 68 MB a 0.
-- Reserva: la Pi mantiene `gemini-2.0-flash` en `stacks/.env` porque el timer `homelab-secrets-sync` lo regenera desde GitHub cada ~5 min y el usuario decidió no publicar. Para activar la IA en producción: `git push origin main` dentro de `~/Projects/homelab/secrets`; la Pi aplica sola en ~5 min. Después verificar `config('services.gemini.model')` y que una generación real crea filas.
+- Reserva resuelta el 2026-11-30: secretos publicados (la Pi ya aplica `GEMINI_MODEL=gemini-2.5-flash`, verificado con `docker exec lazytripz-backend printenv GEMINI_MODEL`) y Pi redesplegada desde `main` (F11, F18-F20, F13): migraciones OK, `POST /api/trips` sin token devuelve 401 en `:8082` y en `https`, y producción sirve CSP, `cache-control: no-cache` en `/index.html` y `Last-Modified` del día. El aviso del script de despliegue sobre `/api/trips` es un falso positivo (comprueba `GET`, pero la ruta es `POST`). Pendiente del usuario: revisar la consola del navegador en producción (la CSP se aplica por primera vez), probar una generación real de IA y acotar `set_real_ip_from` al túnel (riesgo residual de F11).
 
 ### F02: Parches de dependencias
 
