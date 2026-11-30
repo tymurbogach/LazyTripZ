@@ -247,7 +247,7 @@ export class TripComponent implements OnInit {
 
     this.pollTimer = setInterval(() => {
       attempts++;
-      this.tripService.getRecommendationsTrip(this.trip.id).subscribe({
+      this.tripService.getRecommendationsTrip(this.trip.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (response) => {
           const recs = response.data ?? [];
           if (recs.length > 0 || attempts >= maxAttempts) {

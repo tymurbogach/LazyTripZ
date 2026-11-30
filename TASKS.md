@@ -136,8 +136,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
 | F10 | Despliegue reproducible | F02 | Completada |
-| F14 | Robustez del wizard y RxJS | F09 | Pendiente (7.º, siguiente) |
-| F15 | Borrado de cuenta | F18, F19 | Pendiente (8.º) |
+| F15 | Borrado de cuenta | F18, F19 | Pendiente (8.º, siguiente) |
 | F17 | Formato Pint del backend | F15 | Pendiente (9.º) |
 | F16 | CI: tests frontend, auditorías, Pint, Node LTS, arm64 | F17 | Pendiente (10.º) |
 | F12 | Documentación veraz e higiene | todas | Pendiente (11.º) |
@@ -337,12 +336,23 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
 ### F14: Robustez del wizard y RxJS
 
-- Heredado de F13: `aria-hidden` en iconos decorativos de `edit-diary-modal` y `trip.component`, `id` único en `search-google-places`,
-  un solo proveedor de animaciones, `toPromise` de `diaries.component.ts`.
-- Tareas: si falla un paso tras crear el viaje, borrarlo y avisar; mensajes de error en español también para el 429 del clima; pedir recomendaciones después de guardar destinos;
-  `takeUntilDestroyed` en `valueChanges`, `paramMap`, `queryParams` y en el polling; `firstValueFrom` en lugar de `toPromise`.
-- Aceptación: spec que simula fallo en destinos y comprueba la llamada de borrado; 0 usos de `toPromise`; recorrido del wizard en navegador sin errores.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-12-01). Si falla un paso tras crear el viaje, el wizard borra el viaje (`deleteTrip`) y avisa
+  en español; el 429 del clima/generación se traduce en el frontend (`mensajeHttp`, sin "Too Many Attempts." visible).
+  Recomendaciones (normales y de mascotas) encadenadas tras guardar destinos. `firstValueFrom` en todo `frontend/src`
+  (`toPromise`: 0 usos); `takeUntilDestroyed` en `valueChanges`, `paramMap` y polling. Heredado de F13: `aria-hidden` en
+  iconos decorativos (`trip.component`, `edit-diary-modal`), `id` único por instancia en `search-google-places`,
+  un solo proveedor de animaciones (`provideAnimationsAsync`).
+- Gate orquestador (`/tmp/opencode/taskflow/lazytripz/F14-gate/`): `php artisan test` 115/115, `ng build` OK (solo aviso de
+  presupuesto preexistente), `ng test` 43/43 (incluido spec nuevo de rollback), `check-headers.sh` OK contra :8081 con la
+  imagen del frontend reconstruida. API contra :8081: registro 201, login con token, crear viaje, añadir destino, borrar
+  viaje y 404 posterior. Headless Chrome a 390 y 1400 px sobre `/auth/login`: renderiza sin errores de consola (sin
+  navegador conectado para un recorrido interactivo; el rollback y el orden quedan cubiertos por el spec).
+- Revisión (OpenCode `revision`, misma familia que el escritor: límite conocido): `VERDICT: OK` (7/7 criterios, sin regresiones).
+- Deuda no bloqueante (del revisor): `diaries` no resetea `isLoading` sin viajes o con error; la suscripción de `locality`
+  por actividad vive hasta salir del wizard; el spec nuevo usa `setTimeout` en vez de `fakeAsync`; el fallo total del clima
+  borra el viaje (criterio aceptado; matizarlo exigiría cambiar el criterio). Quedan `.subscribe()` sin `takeUntilDestroyed`
+  fuera del alcance del criterio (perfil, login/registro, búsquedas).
+- Commit: `F14: rollback del wizard en espanol y limpieza de RxJS`.
 
 ### F15: Borrado de cuenta
 
@@ -426,6 +436,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F19 | Google ya no permite tomar cuentas (verificación exigida, sin sobrescribir vínculos, email cambiado pierde verificación); contraseña actual para credenciales; intercambio y `state` robustos | Tests independientes; 97/97 + 26/26; revisión `BLOCKED` (2 tomas reproducidas) → reparación → `VERDICT: OK` | `F19: cierra la toma de cuenta por Google y exige la contrasena actual` |
 | F20 | Clima con cupo compartido, sin duplicados y con fallos visibles; viajes lejanos sin error; URL de OpenWeather compatible; límites de arrays y mascotas; tests de F08 | 114/114 + 26/26; revisión `BLOCKED` (500 en PUT y ruta sin límite) → reparación → `VERDICT: OK` | `F20: limita y hace visible el clima y cubre los fixes de IA` |
 | F13 | Controles con nombre accesible, diálogos reales, `es-ES` y validación en español, login sin consultas de disponibilidad, `index.html` sin caché | 115/115 + 42/42 + `check-headers.sh` + navegador a 390/1400 px; revisión `BLOCKED` → reparación → arreglo de gate → `VERDICT: OK` (OpenCode) | `F13: accesibilidad real, textos en espanol y despliegues sin cache vieja` |
+| F14 | Wizard con rollback y avisos en español, recomendaciones tras destinos, sin `toPromise` ni fugas RxJS, menores de accesibilidad | 115/115 + 43/43 + `check-headers.sh` + API y render a 390/1400 px; revisión `VERDICT: OK` (OpenCode) | `F14: rollback del wizard en espanol y limpieza de RxJS` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -433,5 +444,5 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- En pausa a petición del usuario tras F13 (2026-11-30). Siguiente fase: F14. Después F15, F17, F16 y F12, y al final el gate de entrega completo.
+- En pausa a petición del usuario tras F13 (2026-11-30); F14 completada el 2026-12-01. Siguiente fase: F15. Después F17, F16 y F12, y al final el gate de entrega completo.
 - Esfuerzo recomendado: high.

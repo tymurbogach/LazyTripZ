@@ -4,7 +4,6 @@ import { MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 
 import { authInterceptor } from './auth.interceptor';
@@ -23,7 +22,6 @@ export const appConfig: ApplicationConfig = {
       useValue: { disableClose: true, hasBackdrop: true }
     },
     provideAnimationsAsync(),
-    provideAnimations(),
     provideHttpClient(withInterceptors([authInterceptor])),
   ]
 };

@@ -13,7 +13,7 @@
 
     <input
       type="text"
-      id="place-search-input"
+      [attr.id]="inputId"
       class="search-input"
       [value]="query"
       (input)="onInput($any($event.target).value)"
@@ -47,7 +47,7 @@
 
   <!-- Dropdown de resultados -->
   @if (showDropdown) {
-    <div class="results-dropdown" id="place-search-results">
+    <div class="results-dropdown" [attr.id]="inputId + '-results'">
       <div class="results-header">
         <span class="results-label">Resultados</span>
         <span class="results-source">via OpenStreetMap</span>

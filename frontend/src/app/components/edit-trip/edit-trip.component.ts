@@ -1,4 +1,5 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, Inject, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TripService } from '../../services/trip.service';
 import { RecommendationService } from '../../services/recommendation.service';
@@ -78,6 +79,7 @@ interface ActivityWithIdAndLocation extends Activity {
 ]
 })
 export class EditTripComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   /**
    * Formulario reactivo principal para editar el viaje.
    */
@@ -275,7 +277,7 @@ export class EditTripComponent implements OnInit {
     this.isLoading = false;
 
     // Suscribirse a los cambios en el FormArray de destinos (locations)
-    this.locations.valueChanges.subscribe(() => {
+    this.locations.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.handleLocationsChange();
     });
   }

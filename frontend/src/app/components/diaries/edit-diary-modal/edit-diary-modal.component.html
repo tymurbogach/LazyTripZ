@@ -58,7 +58,7 @@
         <!-- Fecha -->
         <div class="field-group">
           <label for="edit-date" class="field-label">
-            <mat-icon class="label-icon">calendar_today</mat-icon>
+            <mat-icon class="label-icon" aria-hidden="true">calendar_today</mat-icon>
             Fecha
           </label>
           <input
@@ -91,7 +91,7 @@
           <!-- Selector -->
           <div class="image-selector">
             <button type="button" (click)="fileInput.click()" class="select-image-btn">
-              <mat-icon>{{ imagePreview ? 'swap_horiz' : 'add_photo_alternate' }}</mat-icon>
+              <mat-icon aria-hidden="true">{{ imagePreview ? 'swap_horiz' : 'add_photo_alternate' }}</mat-icon>
               {{ imagePreview ? 'Cambiar imagen' : 'Seleccionar imagen' }}
             </button>
             @if (selectedImage) {
@@ -106,7 +106,7 @@
             Cancelar
           </button>
           <button type="submit" [disabled]="diaryForm.invalid" class="btn-save">
-            <mat-icon>save</mat-icon>
+            <mat-icon aria-hidden="true">save</mat-icon>
             Guardar cambios
           </button>
         </div>

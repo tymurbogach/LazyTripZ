@@ -1,4 +1,6 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom } from 'rxjs';
 
 import { MatIconModule } from '@angular/material/icon';
 import {
@@ -23,9 +25,9 @@ import {
   Pet,
   TripLocationDTO,
   Activity,
-  ApiError,
   Response
 } from '../../interfaces/response.interface';
+import { mensajeHttp } from '../../utils/error-mensaje';
 
 /**
  * Componente para la creación de un nuevo viaje.
@@ -70,6 +72,8 @@ export class NewTripComponent implements OnInit {
    * Variable para mostrar error si no se puede avanzar al siguiente paso.
    */
   public showValidationWarning = false;
+
+  private readonly destroyRef = inject(DestroyRef);
 
   /**
    * Títulos descriptivos de cada paso del formulario.
@@ -196,7 +200,7 @@ export class NewTripComponent implements OnInit {
    * Separa recomendaciones para mascotas y otras categorías.
    */
   getRecommendationTypes(): void {
-    this.recommendationService.getRecommendationTypes().subscribe({
+    this.recommendationService.getRecommendationTypes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response: Response<any>) => {
         if (response.success) {
           this.recommendationTypes = response.data;
@@ -354,7 +358,7 @@ export class NewTripComponent implements OnInit {
     });
 
     // Valida que la fecha de la actividad esté dentro del rango permitido por la localidad
-    activityGroup.get('locality')?.valueChanges.subscribe(locality => {
+    activityGroup.get('locality')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(locality => {
       const loc = this.getAvailableLocations().find(l => l.locality.trim() === locality?.trim());
       const min = loc?.start_date;
       const max = loc?.end_date;
@@ -380,6 +384,7 @@ export class NewTripComponent implements OnInit {
   /**
    * Procesa el envío del formulario, solicita confirmación, y registra todos los datos relacionados al viaje.
    * Realiza llamadas a los servicios para registrar viaje, mascotas, ubicaciones, clima, actividades y recomendaciones.
+   * Si falla un paso tras crear el viaje, borra el viaje creado y avisa en español.
    */
   onSubmit() {
     // Si ya se está enviando o el formulario no es válido, marca todos los campos y detiene el proceso
@@ -415,7 +420,7 @@ export class NewTripComponent implements OnInit {
        * Prepara la lista de localizaciones del viaje.
        * Los textos se recortan para no guardar espacios de más.
        */
-      const locationsList: TripLocationDTO[] = this.form.value.locations.map((loc: any) => ({
+      const locationsList: TripLocationDTO[] = this.form.value.locations.map((loc: { locality: string; province: string | null; country: string; start_date: string; end_date: string }) => ({
         locality: (loc.locality as string)?.trim(),
         province: (loc.province as string | null)?.trim() || null,
         country: (loc.country as string)?.trim(),
@@ -429,7 +434,7 @@ export class NewTripComponent implements OnInit {
       const activities: Activity[] = this.form.value.activities;
 
       // Crea el viaje base y, si es exitoso, registra el resto de la información
-      this.tripService.addTrip(tripBase).subscribe({
+      this.tripService.addTrip(tripBase).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (res) => {
           // Obtiene el ID del viaje recién creado
           const tripId = res.data.id;
@@ -438,57 +443,59 @@ export class NewTripComponent implements OnInit {
            * Registra las mascotas si existen.
            */
           const petReq = petList.length > 0
-            ? this.tripService.addPetsTrip(tripId, { pets: petList }).toPromise()
+            ? firstValueFrom(this.tripService.addPetsTrip(tripId, { pets: petList }))
             : Promise.resolve();
 
           /**
            * Registra las localizaciones del viaje.
            */
-          const locationReq = this.tripService.addLocationsTrip(tripId, { locations: locationsList }).toPromise();
+          const locationReq = firstValueFrom(this.tripService.addLocationsTrip(tripId, { locations: locationsList }));
 
           /**
            * Genera el pronóstico del clima para las localizaciones.
-           * Actividades también dependen de locationReq: el controller busca Location
+           * Actividades y recomendaciones dependen de locationReq: el controller busca Location
            * por nombre en BD y necesita que las locations ya estén guardadas.
-           * El clima no bloquea el wizard: si todo falla (502) avisa y sigue,
-           * y si es parcial (200 con failed) muestra el mensaje del backend.
+           * Si es parcial (200 con failed) avisa y sigue; si falla del todo, propaga
+           * el error para borrar el viaje creado.
            */
           const weatherReq = locationReq.then(() =>
-            this.tripService.generateWeatherForecastsTrip(tripId).toPromise()
-              .then((res) => {
-                if (res && res.data.failed.length > 0) {
-                  this.dialogService.info(res.message ?? 'No se pudo obtener el clima de algún destino.');
+            firstValueFrom(this.tripService.generateWeatherForecastsTrip(tripId))
+              .then((resp) => {
+                const fallos = resp?.data?.failed ?? [];
+                if (fallos.length > 0) {
+                  this.dialogService.info(resp.message ?? 'No se pudo obtener el clima de algún destino.');
                 }
-                return res;
+                return resp;
               })
-              .catch((err: ApiError) => {
-                this.dialogService.error(err?.error?.message ?? 'No se pudo obtener el clima de todos los destinos.');
-                return null;
+              .catch((err) => {
+                throw new Error(mensajeHttp(err, 'No se pudo obtener el clima de todos los destinos.'));
               })
           );
 
           const activitiesReq = activities.length > 0
             ? locationReq.then(() =>
-                this.tripService.addActivitiesTrip(tripId, { activities }).toPromise()
+                firstValueFrom(this.tripService.addActivitiesTrip(tripId, { activities }))
               )
             : Promise.resolve();
 
           /**
-           * Genera recomendaciones para otras categorías si existen.
+           * Genera recomendaciones después de guardar destinos (orden del wizard).
            */
           const otherRecsReq = this.selectedOtherRecommendations.length > 0
-            ? this.tripService.generateRecommendations(tripId, {
-              recommendations_types: this.selectedOtherRecommendations.map(r => ({ name: r.name }))
-            }).toPromise()
+            ? locationReq.then(() =>
+              firstValueFrom(this.tripService.generateRecommendations(tripId, {
+                recommendations_types: this.selectedOtherRecommendations.map(r => ({ name: r.name }))
+              })))
             : Promise.resolve();
 
           /**
-           * Genera recomendaciones para mascotas si existen.
+           * Genera recomendaciones para mascotas después de guardar destinos.
            */
           const petRecsReq = this.selectedPetRecommendations.length > 0
-            ? this.tripService.generatePetRecommendations(tripId, {
-              recommendations_types: this.selectedPetRecommendations.map(r => ({ name: r.name }))
-            }).toPromise()
+            ? locationReq.then(() =>
+              firstValueFrom(this.tripService.generatePetRecommendations(tripId, {
+                recommendations_types: this.selectedPetRecommendations.map(r => ({ name: r.name }))
+              })))
             : Promise.resolve();
 
           // Espera a que todas las operaciones relacionadas al viaje finalicen
@@ -496,20 +503,39 @@ export class NewTripComponent implements OnInit {
           Promise.all([petReq, locationReq, weatherReq, activitiesReq, otherRecsReq, petRecsReq])
             .then(() => this.router.navigate(['/dashboard']))
             .catch(err => {
-              // Maneja errores en cualquiera de las operaciones
-              console.error('Error al procesar el viaje:', err);
-              this.dialogService.error('Error al crear el viaje');
-              this.isSubmitting = false;
+              // Si falla un paso tras crear el viaje, lo borra y avisa en español
+              this.borrarViajeTrasFallo(tripId, err);
             });
         },
         error: (err) => {
           // Maneja errores al crear el viaje base
           console.error('Error al crear el viaje base:', err);
-          this.dialogService.error('Error al crear el viaje');
+          this.dialogService.error(mensajeHttp(err, 'No se pudo crear el viaje.'));
           this.isSubmitting = false;
         }
       });
     });
+  }
+
+  /**
+   * Borra el viaje creado cuando falla un paso posterior y avisa en español.
+   */
+  private borrarViajeTrasFallo(tripId: number, err: unknown): void {
+    console.error('Error al procesar el viaje:', err);
+    const mensaje = err instanceof Error
+      ? err.message
+      : mensajeHttp(err as { status?: number; error?: { message?: string } }, 'No se pudo crear el viaje. Se ha borrado el viaje incompleto.');
+    firstValueFrom(this.tripService.deleteTrip(tripId)).then(
+      () => {
+        this.dialogService.error(mensaje);
+        this.isSubmitting = false;
+      },
+      (borradoErr) => {
+        console.error('Error al borrar el viaje incompleto:', borradoErr);
+        this.dialogService.error(mensaje);
+        this.isSubmitting = false;
+      }
+    );
   }
 
 }

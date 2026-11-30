@@ -99,7 +99,7 @@
         <div class="w-full flex flex-col gap-2 border-b border-dotted pb-2">
           <div class="flex flex-row items-center gap-4">
             <span class="flex text-black/75">
-              <mat-icon class="material-symbols-outlined">date_range</mat-icon>
+              <mat-icon class="material-symbols-outlined" aria-hidden="true">date_range</mat-icon>
             </span>
             <p class="font-semibold">
               {{ dateRange.start | date:'dd MMM yy' }} - {{ dateRange.end | date:'dd MMM yy' }}
@@ -108,7 +108,7 @@
 
           <div class="flex flex-row items-center gap-4">
             <span class="flex text-black/75">
-              <mat-icon class="material-symbols-outlined">group</mat-icon>
+              <mat-icon class="material-symbols-outlined" aria-hidden="true">group</mat-icon>
             </span>
             <p class="font-semibold">
               @if (trip.adults > 1) {
@@ -127,10 +127,10 @@
                 @for (pet of pets; track pet.id) {
                   <span class="flex items-center text-sm">
                     @if (pet.type === 'dog') {
-                      <fa-icon class="text-xl" [icon]="faDog"></fa-icon>
+                      <fa-icon class="text-xl" [icon]="faDog" aria-hidden="true"></fa-icon>
                     }
                     @if (pet.type === 'cat') {
-                      <fa-icon class="text-xl" [icon]="faCat"></fa-icon>
+                      <fa-icon class="text-xl" [icon]="faCat" aria-hidden="true"></fa-icon>
                     }
                   </span>
                 }
@@ -141,7 +141,7 @@
           @if(trip.transport) {
             <div class="flex flex-row items-start gap-4">
               <span class="flex text-black/75">
-                <mat-icon class="material-symbols-outlined">travel_explore</mat-icon>
+                <mat-icon class="material-symbols-outlined" aria-hidden="true">travel_explore</mat-icon>
               </span>
               <div class="flex flex-row gap-2">
                 <p class="font-semibold flex flex-row items-center gap-4">
@@ -149,16 +149,16 @@
                   <span class="flex flex-row gap-2 items-center text-black/75">
                     @for (type of trip.transport; track $index) {
                       @if (type === 'bus') {
-                        <mat-icon class="material-symbols">directions_bus</mat-icon>
+                        <mat-icon class="material-symbols" aria-hidden="true">directions_bus</mat-icon>
                       }
                       @if (type === 'plane') {
-                        <mat-icon class="material-symbols">flight</mat-icon>
+                        <mat-icon class="material-symbols" aria-hidden="true">flight</mat-icon>
                       }
                       @if (type === 'car') {
-                        <mat-icon class="material-symbols">directions_car</mat-icon>
+                        <mat-icon class="material-symbols" aria-hidden="true">directions_car</mat-icon>
                       }
                       @if (type === 'train') {
-                        <mat-icon class="material-symbols">train</mat-icon>
+                        <mat-icon class="material-symbols" aria-hidden="true">train</mat-icon>
                       }
                     }
                   </span>
@@ -170,7 +170,7 @@
 
         <div class="flex flex-row gap-4">
           <span class="flex text-black/65">
-            <mat-icon class="material-symbols-outlined">location_on</mat-icon>
+            <mat-icon class="material-symbols-outlined" aria-hidden="true">location_on</mat-icon>
           </span>
           <div class="flex flex-row flex-wrap gap-x-2">
             @for (location of trip.locations; track $index) {
@@ -189,7 +189,7 @@
         <div class="w-full flex flex-col gap-1" @fadeInOut>
           <div class="flex justify-between items-center text-xs text-amber-700">
             <span class="flex items-center gap-1">
-              <mat-icon class="text-sm material-symbols">auto_awesome</mat-icon>
+              <mat-icon class="text-sm material-symbols" aria-hidden="true">auto_awesome</mat-icon>
               Generando recomendaciones con IA...
             </span>
             <span class="font-semibold">{{ generationProgress }}%</span>
@@ -205,7 +205,7 @@
       <!-- Aviso cuando la generación IA no devuelve resultados -->
       @if (pollingError && !isGeneratingRecs) {
         <div class="w-full flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-          <mat-icon class="material-symbols text-red-500">error</mat-icon>
+          <mat-icon class="material-symbols text-red-500" aria-hidden="true">error</mat-icon>
           <p class="text-sm font-medium text-red-700">{{ pollingError }}</p>
         </div>
       }

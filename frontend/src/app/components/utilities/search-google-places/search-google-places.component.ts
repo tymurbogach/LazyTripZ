@@ -1,8 +1,8 @@
-import { Component, EventEmitter, Output, OnDestroy, HostListener, ElementRef } from '@angular/core';
+import { Component, EventEmitter, Output, OnDestroy, HostListener, ElementRef, Input } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { Subject, of } from 'rxjs';
+import { Subject, Subscription, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
 
 interface NominatimResult {
@@ -36,16 +36,22 @@ interface PlaceResult {
 export class SearchGooglePlacesComponent implements OnDestroy {
   @Output() placeSelected = new EventEmitter<{ city: string; province: string | null; country: string }>();
 
+  private static nextId = 0;
+
+  /** Identificador único del campo para no duplicar ids con varios destinos. */
+  @Input() inputId = `place-search-input-${SearchGooglePlacesComponent.nextId++}`;
+
   query: string = '';
   results: PlaceResult[] = [];
   isLoading: boolean = false;
   showDropdown: boolean = false;
 
   private searchSubject = new Subject<string>();
+  private searchSub: Subscription | null = null;
 
   constructor(private http: HttpClient, private elRef: ElementRef) {
     // Debounce a 500ms para respetar el límite de Nominatim (1 req/seg)
-    this.searchSubject.pipe(
+    this.searchSub = this.searchSubject.pipe(
       debounceTime(500),
       distinctUntilChanged(),
       switchMap(query => {
@@ -116,6 +122,7 @@ export class SearchGooglePlacesComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
     this.searchSubject.complete();
   }
 }

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { TripService } from '../../../../../services/trip.service';
@@ -16,6 +17,7 @@ import { SpinnerComponent } from '../../../../utilities/spinner/spinner.componen
   styleUrl: './more-details-weather-trip.component.css'
 })
 export class MoreDetailsWeatherTripComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   public tripId?: number;
   public location: string = '';
   public locations: TripLocation[] = [];
@@ -29,7 +31,7 @@ export class MoreDetailsWeatherTripComponent implements OnInit {
   ) {}
 
   ngOnInit() {
-    this.route.paramMap.subscribe(params => {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const tripIdParam = params.get('tripId');
       const locationParam = params.get('location');
 
@@ -44,7 +46,7 @@ export class MoreDetailsWeatherTripComponent implements OnInit {
   }
 
   getLocationsTrip(id: number): void {
-    this.tripService.getLocationsTrip(id).subscribe({
+    this.tripService.getLocationsTrip(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (locations: TripLocation[]) => {
         this.isLoading = false;
         this.locations = locations;

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,7 +10,7 @@ import { Trip, Diary } from '../../interfaces/response.interface';
 import { AddDiaryModalComponent } from './add-diary-modal/add-diary-modal.component';
 import { EditDiaryModalComponent } from './edit-diary-modal/edit-diary-modal.component';
 import { SpinnerComponent } from '../utilities/spinner/spinner.component';
-import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
+import { debounceTime, distinctUntilChanged, finalize, firstValueFrom, forkJoin, map } from 'rxjs';
 import { OptionsDiaryComponent } from './options-diary/options-diary.component';
 import { mensajeError } from '../../utils/error-mensaje';
 
@@ -28,6 +29,7 @@ import { mensajeError } from '../../utils/error-mensaje';
   templateUrl: './diaries.component.html'
 })
 export class DiariesComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   diaries: Diary[] = [];
   isLoading: boolean = false;
   showAddModal: boolean = false;
@@ -53,11 +55,12 @@ export class DiariesComponent implements OnInit {
   private loadDiaries(): void {
     this.isLoading = true;
     this.diaries = [];
-    
+
     this.tripService.getTrips()
       .pipe(
         debounceTime(0),
         distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (trips: Trip[]) => {
@@ -65,19 +68,21 @@ export class DiariesComponent implements OnInit {
             this.dialogService.error('No tienes viajes para mostrar diarios');
             return;
           }
-          
+
           // Para cada viaje, obtenemos sus diarios
-          const tripPromises = trips.map((trip: Trip) => 
-            this.diaryService.getDiariesFromTrip(trip.id).toPromise().then(diaries =>
-              (diaries || []).map(diary => ({
-                ...diary,
-                trip_name: trip.name,
-                date: diary.date ? new Date(diary.date) : new Date()
-              }))
+          const peticiones = trips.map((trip: Trip) =>
+            this.diaryService.getDiariesFromTrip(trip.id).pipe(
+              map(diaries =>
+                (diaries || []).map(diary => ({
+                  ...diary,
+                  trip_name: trip.name,
+                  date: diary.date ? new Date(diary.date) : new Date()
+                }))
+              )
             )
           );
 
-          Promise.all(tripPromises)
+          firstValueFrom(forkJoin(peticiones))
             .then((diaryArrays: Diary[][]) => {
               // Aplanamos el array de arrays de diarios
               this.diaries = diaryArrays.flat();
@@ -96,7 +101,7 @@ export class DiariesComponent implements OnInit {
   }
 
   addDiary(): void {
-    this.tripService.getTrips().subscribe({
+    this.tripService.getTrips().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (trips: Trip[]) => {
         if (trips.length === 0) {
           this.dialogService.error('No tienes viajes para añadir diarios');
@@ -120,6 +125,7 @@ export class DiariesComponent implements OnInit {
     
     this.diaryService.createDiary(Number(tripId), formData)
       .pipe(
+        takeUntilDestroyed(this.destroyRef),
         finalize(() => this.showAddModal = false)
       )
       .subscribe({
@@ -141,7 +147,7 @@ export class DiariesComponent implements OnInit {
 
   onDiaryUpdated(event: { tripId: number; diaryId: number; formData: FormData }): void {
     this.diaryService.updateDiary(event.tripId, event.diaryId, event.formData)
-      .pipe(finalize(() => { this.showEditModal = false; }))
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => { this.showEditModal = false; }))
       .subscribe({
         next: () => {
           this.dialogService.success('Diario actualizado correctamente');
@@ -157,6 +163,7 @@ export class DiariesComponent implements OnInit {
     if (diary.id && diary.trip_id) {
       this.diaryService.deleteDiary(diary.trip_id, diary.id)
         .pipe(
+          takeUntilDestroyed(this.destroyRef),
           finalize(() => this.loadDiaries())
         )
         .subscribe({
