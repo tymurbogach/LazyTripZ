@@ -2,9 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\Activity;
+use Illuminate\Database\Seeder;
 
 class ActivitySeeder extends Seeder
 {
@@ -16,6 +15,7 @@ class ActivitySeeder extends Seeder
         // Verificar si ya existen actividades
         if (Activity::count() > 0) {
             $this->command->info('Activities already exist. Skipping seeding.');
+
             return;
         }
 

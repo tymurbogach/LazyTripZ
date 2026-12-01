@@ -14,13 +14,13 @@ class RecommendationType extends Model
         'prompt_template',
         'label',
         'icon',
-        'category'
+        'category',
     ];
 
     protected $hidden = [
         'prompt_template',
-        'created_at', 
-        'updated_at'
+        'created_at',
+        'updated_at',
     ];
 
     public function recommendations()

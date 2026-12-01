@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use Database\Factories\PetFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Pet extends Model
 {
-    /** @use HasFactory<\Database\Factories\PetFactory> */
+    /** @use HasFactory<PetFactory> */
     use HasFactory;
 
     /**

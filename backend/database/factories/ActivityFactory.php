@@ -2,12 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\Activity;
 use App\Models\Location;
 use App\Models\Trip;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Activity>
+ * @extends Factory<Activity>
  */
 class ActivityFactory extends Factory
 {
@@ -28,7 +29,7 @@ class ActivityFactory extends Factory
             'Tour gastronómico',
             'Clase de cocina local',
             'Paseo en bicicleta',
-            'Visita a parques naturales'
+            'Visita a parques naturales',
         ];
 
         return [

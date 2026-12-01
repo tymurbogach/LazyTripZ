@@ -10,26 +10,29 @@ use App\Models\Pet;
 use App\Models\PetRecommendation;
 use App\Models\Recommendation;
 use App\Models\Trip;
+use App\Models\User;
 use App\Models\WeatherForecast;
 use Illuminate\Http\Request;
-use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
-	/**
-    * Display profile user.
-    */
-	public function show(Request $request) {
+    /**
+     * Display profile user.
+     */
+    public function show(Request $request)
+    {
         return $this->sendResponse(true, 'User data successfully retrieved', $request->user());
     }
 
     /**
-    * Update the specified resource in storage.
-    */
-    public function update(Request $request) {
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request)
+    {
         try {
             $params = $request->validate([
                 'name' => 'string|max:32',
@@ -38,15 +41,15 @@ class UserController extends Controller
                 'username' => 'string|max:32|unique:users',
                 'current_password' => 'nullable|string',
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return $this->sendResponse(false, 'Validation error', $e->errors(), 422);
         }
 
         $user = $request->user();
         // M4: cambiar el email exige la contraseña actual, salvo que la cuenta
         // aún deba fijarla (must_set_password) porque no conoce ninguna.
-        if (array_key_exists('email', $params) && $params['email'] !== $user->email && !$user->must_set_password) {
-            if (!isset($params['current_password']) || !Hash::check($params['current_password'], $user->password)) {
+        if (array_key_exists('email', $params) && $params['email'] !== $user->email && ! $user->must_set_password) {
+            if (! isset($params['current_password']) || ! Hash::check($params['current_password'], $user->password)) {
                 return $this->sendResponse(false, 'Validation error', ['current_password' => ['La contraseña actual no es correcta.']], 422);
             }
         }
@@ -63,7 +66,8 @@ class UserController extends Controller
     }
 
     // Función para cambiar la contraseña temporal generada cuando te registras por Google
-    public function setPassword(Request $request) {
+    public function setPassword(Request $request)
+    {
         $user = $request->user();
         try {
             // M4: cambiar la contraseña exige la actual, salvo que la cuenta
@@ -72,11 +76,11 @@ class UserController extends Controller
                 'current_password' => $user->must_set_password ? 'nullable|string' : 'required|string',
                 'password' => 'required|string|min:8|confirmed',
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return $this->sendResponse(false, 'Validation error', $e->errors(), 422);
         }
 
-        if (!$user->must_set_password && !Hash::check($request->input('current_password'), $user->password)) {
+        if (! $user->must_set_password && ! Hash::check($request->input('current_password'), $user->password)) {
             return $this->sendResponse(false, 'Validation error', ['current_password' => ['La contraseña actual no es correcta.']], 422);
         }
 
@@ -97,7 +101,8 @@ class UserController extends Controller
      * Vista previa del borrado de cuenta: viajes donde el usuario es el
      * último admin y quedan más miembros, con miembros minimizados.
      */
-    public function deletionPreview(Request $request) {
+    public function deletionPreview(Request $request)
+    {
         $user = $request->user();
 
         $trips = $this->soleAdminTrips($user)->map(function ($trip) use ($user) {
@@ -125,7 +130,8 @@ class UserController extends Controller
      * Borrado total de la cuenta en una sola transacción. Los ficheros se
      * borran del disco solo después de confirmar la transacción.
      */
-    public function destroy(DeleteAccountRequest $request) {
+    public function destroy(DeleteAccountRequest $request)
+    {
         $user = $request->user()->fresh();
 
         // Las cuentas Google sin contraseña propia deben fijarla antes.
@@ -133,7 +139,7 @@ class UserController extends Controller
             return $this->sendResponse(false, 'Debes fijar una contraseña antes de borrar tu cuenta', ['must_set_password' => true], 403);
         }
 
-        if (!Hash::check((string) $request->input('current_password'), $user->password)) {
+        if (! Hash::check((string) $request->input('current_password'), $user->password)) {
             return $this->sendResponse(false, 'La contraseña actual no es correcta.', ['current_password' => ['La contraseña actual no es correcta.']], 422);
         }
 
@@ -142,7 +148,7 @@ class UserController extends Controller
 
         foreach ($pending as $trip) {
             $decision = $decisions->get($trip->id);
-            if (!$this->isValidDecision($trip, $user->id, $decision)) {
+            if (! $this->isValidDecision($trip, $user->id, $decision)) {
                 return $this->sendResponse(false, 'Faltan decisiones para borrar tu cuenta', ['trips' => $this->previewPayload($trip, $user->id)], 422);
             }
         }
@@ -156,7 +162,7 @@ class UserController extends Controller
         foreach ($decisions as $rawTripId => $decision) {
             $tripId = (int) $rawTripId;
             $trip = $userTripsForValidation->get($tripId);
-            if (!$trip) {
+            if (! $trip) {
                 return $this->sendResponse(false, 'Faltan decisiones para borrar tu cuenta', ['trips' => $pending->map(fn ($t) => $this->previewPayload($t, $user->id))->all()], 422);
             }
             $isSole = $trip->users->count() <= 1;
@@ -165,17 +171,20 @@ class UserController extends Controller
                 $ok = is_array($decision)
                     && ($decision['action'] ?? null) === 'delete'
                     && filter_var($decision['confirm'] ?? false, FILTER_VALIDATE_BOOLEAN);
-                if (!$ok) {
+                if (! $ok) {
                     return $this->sendResponse(false, 'Faltan decisiones para borrar tu cuenta', ['trips' => $this->previewPayload($trip, $user->id)], 422);
                 }
+
                 continue;
             }
             if ($isPending) {
-                if (!$this->isValidDecision($trip, $user->id, $decision)) {
+                if (! $this->isValidDecision($trip, $user->id, $decision)) {
                     return $this->sendResponse(false, 'Faltan decisiones para borrar tu cuenta', ['trips' => $this->previewPayload($trip, $user->id)], 422);
                 }
+
                 continue;
             }
+
             return $this->sendResponse(false, 'Faltan decisiones para borrar tu cuenta', ['trips' => $this->previewPayload($trip, $user->id)], 422);
         }
 
@@ -197,9 +206,10 @@ class UserController extends Controller
             foreach ($userTrips as $trip) {
                 if ($trip->users->count() <= 1) {
                     $tripsToDelete[] = $trip;
+
                     continue;
                 }
-                if (!in_array((int) $trip->id, $pendingIds, true)) {
+                if (! in_array((int) $trip->id, $pendingIds, true)) {
                     continue;
                 }
                 $decision = $decisions->get($trip->id);
@@ -263,7 +273,8 @@ class UserController extends Controller
      * Viajes donde el usuario es el único admin y quedan más miembros:
      * requieren una decisión (traspaso o borrado) antes de borrar la cuenta.
      */
-    private function soleAdminTrips(User $user) {
+    private function soleAdminTrips(User $user)
+    {
         return $user->trips()->with('users')->get()->filter(function ($trip) use ($user) {
             if ($trip->users->count() <= 1) {
                 return false;
@@ -271,6 +282,7 @@ class UserController extends Controller
             $admins = $trip->users->filter(function ($member) {
                 return $member->pivot->permission === 'admin';
             });
+
             return $admins->count() === 1 && $admins->first()->id === $user->id;
         })->values();
     }
@@ -278,7 +290,8 @@ class UserController extends Controller
     /**
      * Forma minimizada de un viaje pendiente para la vista previa y el 422.
      */
-    private function previewPayload(Trip $trip, int $userId): array {
+    private function previewPayload(Trip $trip, int $userId): array
+    {
         return [
             'id' => $trip->id,
             'name' => $trip->name,
@@ -300,16 +313,18 @@ class UserController extends Controller
      * Una decisión vale si traspasa a un miembro del viaje o confirma el
      * borrado del viaje entero con confirmación explícita.
      */
-    private function isValidDecision(Trip $trip, int $userId, mixed $decision): bool {
-        if (!is_array($decision)) {
+    private function isValidDecision(Trip $trip, int $userId, mixed $decision): bool
+    {
+        if (! is_array($decision)) {
             return false;
         }
         $action = $decision['action'] ?? null;
         if ($action === 'transfer') {
             $successor = $decision['new_admin_user_id'] ?? null;
-            if (!$successor || (int) $successor === $userId) {
+            if (! $successor || (int) $successor === $userId) {
                 return false;
             }
+
             return $trip->users->contains(function ($member) use ($successor) {
                 return (int) $member->id === (int) $successor;
             });
@@ -317,13 +332,15 @@ class UserController extends Controller
         if ($action === 'delete') {
             return filter_var($decision['confirm'] ?? false, FILTER_VALIDATE_BOOLEAN);
         }
+
         return false;
     }
 
     /**
      * Borra un viaje con todas sus filas (las ubicaciones nunca se borran).
      */
-    private function deleteTripData(Trip $trip): void {
+    private function deleteTripData(Trip $trip): void
+    {
         $tripId = $trip->id;
 
         Diary::where('trip_id', $tripId)->delete();
@@ -344,12 +361,13 @@ class UserController extends Controller
     }
 
     // Función para buscar usuarios por nombre de usuario y que me devuelva como máx 3 resultados
-    public function searchUsers(Request $request, Trip $trip) {
+    public function searchUsers(Request $request, Trip $trip)
+    {
         try {
             $param = $request->validate([
                 'query' => 'required|string|max:32',
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return $this->sendResponse(false, 'Validation error', $e->errors(), 422);
         }
 
@@ -359,7 +377,7 @@ class UserController extends Controller
         // Realizo la búsqueda de usuarios que coincidan con el query y que no estén en los IDs de usuarios añadidos.
         // Escapo los comodines de LIKE para que % y _ se busquen literales.
         $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $param['query']);
-        $users = User::whereRaw('username LIKE ? ESCAPE ?', ['%' . $escaped . '%', '\\'])
+        $users = User::whereRaw('username LIKE ? ESCAPE ?', ['%'.$escaped.'%', '\\'])
             ->whereNotIn('id', $addedUserIds)
             ->limit(3)
             ->get();
@@ -383,12 +401,13 @@ class UserController extends Controller
      * Actualiza el avatar del usuario. Transacción DB garantiza consistencia:
      * si falla el guardado en disco, el modelo no se actualiza.
      */
-    public function updateAvatar(Request $request) {
+    public function updateAvatar(Request $request)
+    {
         try {
             $request->validate([
                 'avatar' => 'required|image|mimes:jpeg,png,jpg,gif,webp|extensions:jpeg,png,jpg,gif,webp|max:5120',
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return $this->sendResponse(false, 'Validation error', $e->errors(), 422);
         }
 
@@ -408,10 +427,12 @@ class UserController extends Controller
             $user->save();
 
             DB::commit();
+
             return $this->sendResponse(true, 'Avatar actualizado con éxito', $user->fresh());
         } catch (\Exception $e) {
             DB::rollBack();
             Storage::disk('public')->delete($avatarPath ?? '');
+
             return $this->sendResponse(false, 'Error al actualizar el avatar', [], 500);
         }
     }

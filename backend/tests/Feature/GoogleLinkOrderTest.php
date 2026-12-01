@@ -6,7 +6,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
-use Laravel\Passport\Passport;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
 use Tests\TestCase;
@@ -54,7 +53,7 @@ class GoogleLinkOrderTest extends TestCase
         ], $extra)));
 
         return $this->withUnencryptedCookies($galletas)
-            ->get('/auth/google/callback?state=' . ($query['state'] ?? ''));
+            ->get('/auth/google/callback?state='.($query['state'] ?? ''));
     }
 
     public function test_callback_busca_por_google_id_antes_que_por_email(): void

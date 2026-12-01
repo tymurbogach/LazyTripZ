@@ -20,7 +20,8 @@ class AppServiceProvider extends ServiceProvider
         // Login: 5 intentos por minuto por identificador intentado + IP.
         RateLimiter::for('login', function (Request $request) {
             $identifier = strtolower((string) $request->input('username', ''));
-            return Limit::perMinute(5)->by($identifier . '|' . $request->ip());
+
+            return Limit::perMinute(5)->by($identifier.'|'.$request->ip());
         });
 
         // Generación IA + clima: 5 peticiones por minuto y usuario, con

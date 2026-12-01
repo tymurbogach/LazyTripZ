@@ -2,21 +2,22 @@
 
 namespace App\Http\Controllers;
 
-use Carbon\Carbon;
 use App\Models\Location;
 use App\Models\Trip;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class ActivityController extends Controller
 {
     // Función para recoger modelo de localidad en bd y comprobar que los datos de destino y fecha son correctos
-    private function checkDataActivity($activity, Trip $trip) {
+    private function checkDataActivity($activity, Trip $trip)
+    {
         // 1.Busco la localización que coincida con la localización de la actividad
         $location = Location::where('locality', $activity['locality'])->first();
-        if (!$location) {
+        if (! $location) {
             return [
                 'success' => false,
-                'message' => 'Destino ' . $activity['locality'] . ' no encontrado en la base de datos',
+                'message' => 'Destino '.$activity['locality'].' no encontrado en la base de datos',
                 'data' => null,
                 'status' => 404,
             ];
@@ -24,10 +25,10 @@ class ActivityController extends Controller
 
         // 2.Busco las fechas de la localización asociada al viaje
         $locationTrip = $trip->locations()->where('locations.id', $location->id)->first();
-        if (!$locationTrip) {
+        if (! $locationTrip) {
             return [
                 'success' => false,
-                'message' => 'El destino ' . $location->locality . ' no está asociado al viaje',
+                'message' => 'El destino '.$location->locality.' no está asociado al viaje',
                 'data' => null,
                 'status' => 200,
             ];
@@ -41,7 +42,7 @@ class ActivityController extends Controller
         if ($activityDay->lt($start) || $activityDay->gt($end)) {
             return [
                 'success' => false,
-                'message' => 'El día ' . $activity['day'] . ' no está dentro del rango de fechas de ' . $location->locality . ' ' . $start . ' - ' . $end,
+                'message' => 'El día '.$activity['day'].' no está dentro del rango de fechas de '.$location->locality.' '.$start.' - '.$end,
                 'data' => null,
                 'status' => 200,
             ];
@@ -55,7 +56,8 @@ class ActivityController extends Controller
         ];
     }
 
-    public function getActivitiesFromTrip(Trip $trip){
+    public function getActivitiesFromTrip(Trip $trip)
+    {
         $activities = $trip->activities()->with('location')->get();
 
         return $this->sendResponse(true, 'Actividades del viaje obtenidas con éxito', $activities);
@@ -63,9 +65,10 @@ class ActivityController extends Controller
 
     // Recorta los espacios de time_of_day antes de validar: la UI puede
     // enviar el valor con espacios y el in: lo rechazaría.
-    private function trimTimeOfDay(Request $request) {
+    private function trimTimeOfDay(Request $request)
+    {
         $activities = $request->input('activities');
-        if (!is_array($activities)) {
+        if (! is_array($activities)) {
             return;
         }
 
@@ -78,7 +81,8 @@ class ActivityController extends Controller
         $request->merge(['activities' => $activities]);
     }
 
-    public function addActivitiesToTrip(Request $request, Trip $trip) {
+    public function addActivitiesToTrip(Request $request, Trip $trip)
+    {
         $this->trimTimeOfDay($request);
 
         try {
@@ -102,16 +106,18 @@ class ActivityController extends Controller
                     'description' => $activity['description'],
                     'day' => $activity['day'],
                     'time_of_day' => $activity['time_of_day'] ?? null,
-                    'location_id' => $response['data']->id
+                    'location_id' => $response['data']->id,
                 ]);
             } else {
                 return $this->sendResponse(false, $response['message'], $response['data'], $response['status']);
             }
         }
+
         return $this->sendResponse(true, 'Actividades añadidas al viaje con éxito', $trip->activities);
     }
 
-    public function updateActivitiesFromTrip(Request $request, Trip $trip) {
+    public function updateActivitiesFromTrip(Request $request, Trip $trip)
+    {
         $this->trimTimeOfDay($request);
 
         try {
@@ -133,23 +139,25 @@ class ActivityController extends Controller
             if ($response['success']) {
                 // Compruebo la existencia de la actividad en el viaje y la actualizo
                 $existingActivity = $trip->activities()->where('id', $activity['id'])->first();
-                if (!$existingActivity) {
+                if (! $existingActivity) {
                     continue;
                 }
                 $existingActivity->update([
                     'description' => $activity['description'],
                     'day' => $activity['day'],
                     'time_of_day' => $activity['time_of_day'] ?? null,
-                    'location_id' => $response['data']->id
+                    'location_id' => $response['data']->id,
                 ]);
             } else {
                 return $this->sendResponse(false, $response['message'], $response['data'], $response['status']);
             }
         }
+
         return $this->sendResponse(true, 'Actividades del viaje actualizadas con éxito', $trip->activities);
     }
 
-    public function removeActivitiesFromTrip(Request $request, Trip $trip) {
+    public function removeActivitiesFromTrip(Request $request, Trip $trip)
+    {
         try {
             $params = $request->validate([
                 'activities' => 'required|array',
@@ -162,12 +170,13 @@ class ActivityController extends Controller
         foreach ($params['activities'] as $activity) {
             // 1.Busco la actividad en el viaje
             $activityToRemove = $trip->activities()->find($activity['id']);
-            if (!$activityToRemove) {
+            if (! $activityToRemove) {
                 continue;
             }
             // 2.Elimino la actividad
             $activityToRemove->delete();
         }
+
         return $this->sendResponse(true, 'Actividades eliminadas del viaje con éxito', null);
     }
 }

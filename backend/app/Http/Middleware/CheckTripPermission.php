@@ -13,30 +13,30 @@ class CheckTripPermission
     {
         $trip = $this->resolveTrip($request->route('trip'));
 
-        if (!$trip) {
+        if (! $trip) {
             return response()->json([
                 'success' => false,
                 'message' => 'Viaje no encontrado',
-                'data' => null
+                'data' => null,
             ], 404);
         }
 
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
                 'message' => 'Usuario no autenticado',
-                'data' => null
+                'data' => null,
             ], 401);
         }
 
         $tripUser = $trip->users()->find($user->id);
 
-        if (!$tripUser) {
+        if (! $tripUser) {
             return response()->json([
                 'success' => false,
                 'message' => 'No tienes acceso a este viaje',
-                'data' => null
+                'data' => null,
             ], 403);
         }
 
@@ -44,7 +44,7 @@ class CheckTripPermission
             return response()->json([
                 'success' => false,
                 'message' => 'No tienes permisos de administrador en este viaje',
-                'data' => null
+                'data' => null,
             ], 403);
         }
 

@@ -12,7 +12,7 @@ trait ApiResponse
         return response()->json([
             'success' => true,
             'message' => $message,
-            'data' => $data
+            'data' => $data,
         ], $status);
     }
 
@@ -24,7 +24,7 @@ trait ApiResponse
         return response()->json([
             'success' => false,
             'message' => $message,
-            'data' => $errors
+            'data' => $errors,
         ], $status);
     }
 

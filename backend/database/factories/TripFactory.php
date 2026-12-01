@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\Trip;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Trip>
+ * @extends Factory<Trip>
  */
 class TripFactory extends Factory
 {
@@ -23,7 +24,7 @@ class TripFactory extends Factory
             'Barcelona Tour',
             'Madrid Cultural',
             'Berlín Express',
-            'Amsterdam Canales'
+            'Amsterdam Canales',
         ];
 
         $transportOptions = [
@@ -33,7 +34,7 @@ class TripFactory extends Factory
             ['type' => 'train', 'duration' => '2.5 hours'],
             ['type' => 'subway', 'duration' => '45 minutes'],
             ['type' => 'plane', 'duration' => '3 hours'],
-            ['type' => 'ship', 'duration' => '4 hours']
+            ['type' => 'ship', 'duration' => '4 hours'],
         ];
 
         return [

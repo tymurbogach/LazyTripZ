@@ -57,7 +57,7 @@ class CredentialSecurityTest extends TestCase
         ], $extra)));
 
         return $this->withUnencryptedCookies($galletas)
-            ->get('/auth/google/callback?state=' . ($query['state'] ?? ''));
+            ->get('/auth/google/callback?state='.($query['state'] ?? ''));
     }
 
     // Criterio 1 (M3): cuenta con email+contraseña que Google verifica.
@@ -234,7 +234,7 @@ class CredentialSecurityTest extends TestCase
             'current_password' => 'actual-secreta-1',
             'password' => 'nueva-secreta-2',
             'password_confirmation' => 'nueva-secreta-2',
-        ], ['Authorization' => 'Bearer ' . $actual->accessToken])->assertOk();
+        ], ['Authorization' => 'Bearer '.$actual->accessToken])->assertOk();
 
         $this->assertTrue(Hash::check('nueva-secreta-2', $user->fresh()->password));
         $this->assertDatabaseHas('oauth_access_tokens', ['id' => $otro->token->id, 'revoked' => 1]);
@@ -243,12 +243,12 @@ class CredentialSecurityTest extends TestCase
         // Cada petición HTTP modela un proceso PHP: se descarta el guard cacheado.
         auth()->forgetGuards();
 
-        $this->getJson('/api/user', ['Authorization' => 'Bearer ' . $actual->accessToken])
+        $this->getJson('/api/user', ['Authorization' => 'Bearer '.$actual->accessToken])
             ->assertOk();
 
         auth()->forgetGuards();
 
-        $this->getJson('/api/user', ['Authorization' => 'Bearer ' . $otro->accessToken])
+        $this->getJson('/api/user', ['Authorization' => 'Bearer '.$otro->accessToken])
             ->assertUnauthorized();
     }
 
@@ -379,7 +379,7 @@ class CredentialSecurityTest extends TestCase
         $this->putJson('/api/user', [
             'email' => 'victima@example.com',
             'current_password' => 'atacante-secreta-1',
-        ], ['Authorization' => 'Bearer ' . $sesionAtacante->accessToken])->assertOk();
+        ], ['Authorization' => 'Bearer '.$sesionAtacante->accessToken])->assertOk();
 
         $this->assertNull($atacante->fresh()->email_verified_at);
 

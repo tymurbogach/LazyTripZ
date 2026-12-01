@@ -2,35 +2,35 @@
 
 namespace App\Models;
 
+use Database\Factories\LocalityFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Location extends Model
 {
-    /** @use HasFactory<\Database\Factories\LocalityFactory> */
+    /** @use HasFactory<LocalityFactory> */
     use HasFactory;
 
     /**
-    * The attributes that are mass assignable.
-    *
-    * @var list<string>
-    */
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
     protected $fillable = [
         'locality',
         'province',
-        'country'
+        'country',
     ];
 
     /**
-    * The attributes that should be hidden for serialization.
-    *
-    * @var list<string>
-    */
+     * The attributes that should be hidden for serialization.
+     *
+     * @var list<string>
+     */
     protected $hidden = [
         'updated_at',
         'created_at',
     ];
-
 
     public function locationTrips()
     {

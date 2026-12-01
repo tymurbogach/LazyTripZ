@@ -2,19 +2,20 @@
 
 namespace App\Models;
 
+use Database\Factories\TripFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Trip extends Model
 {
-    /** @use HasFactory<\Database\Factories\TripFactory> */
+    /** @use HasFactory<TripFactory> */
     use HasFactory;
 
     /**
-    * The attributes that are mass assignable.
-    *
-    * @var list<string>
-    */
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
     protected $fillable = [
         'name',
         'adults',
@@ -24,10 +25,10 @@ class Trip extends Model
     ];
 
     /**
-    * The attributes that should be hidden for serialization.
-    *
-    * @var list<string>
-    */
+     * The attributes that should be hidden for serialization.
+     *
+     * @var list<string>
+     */
     protected $hidden = [
         'updated_at',
         'created_at',
@@ -37,11 +38,13 @@ class Trip extends Model
         'transport' => 'array',
     ];
 
-    public function users() {
+    public function users()
+    {
         return $this->belongsToMany(User::class)->withPivot('permission');
     }
 
-    public function pets() {
+    public function pets()
+    {
         return $this->hasMany(Pet::class);
     }
 

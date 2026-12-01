@@ -19,7 +19,7 @@ class Diary extends Model
         'user_id',
         'image_path',
         'description',
-        'date'
+        'date',
     ];
 
     /**
@@ -29,7 +29,7 @@ class Diary extends Model
      */
     protected $hidden = [
         'created_at',
-        'updated_at'
+        'updated_at',
     ];
 
     /**
@@ -42,7 +42,7 @@ class Diary extends Model
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'trip_id' => 'integer',
-        'user_id' => 'integer'
+        'user_id' => 'integer',
     ];
 
     protected $appends = ['image_url'];
@@ -68,6 +68,6 @@ class Diary extends Model
      */
     public function getImageUrlAttribute()
     {
-        return $this->image_path ? asset('storage/' . $this->image_path) : null;
+        return $this->image_path ? asset('storage/'.$this->image_path) : null;
     }
 }

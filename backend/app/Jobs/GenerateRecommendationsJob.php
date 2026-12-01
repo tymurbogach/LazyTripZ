@@ -6,8 +6,8 @@ use App\Models\Recommendation;
 use App\Models\RecommendationType;
 use App\Services\RecommendationService;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
@@ -18,10 +18,13 @@ class GenerateRecommendationsJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $backoff = 30; // 30s entre reintentos para respetar rate limits de Gemini
 
     protected $locations;
+
     protected $type;
+
     protected $trip_id;
 
     /**

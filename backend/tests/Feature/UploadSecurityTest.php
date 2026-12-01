@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Diary;
 use App\Models\Trip;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,7 +40,7 @@ class UploadSecurityTest extends TestCase
     private function gifPolyglot(): string
     {
         return base64_decode('R0lGODdhAQABAIAAAP///////ywAAAAAAQABAAACAkQBADs=')
-            . '<script>alert(1)</script>';
+            .'<script>alert(1)</script>';
     }
 
     /**
@@ -102,6 +101,7 @@ class UploadSecurityTest extends TestCase
                 // Rechazo válido solo si es por el fichero y no quedó nada en disco.
                 $this->assertArrayHasKey('image', $response->json('data'));
                 $this->assertSame([], Storage::disk('public')->allFiles());
+
                 continue;
             }
 
@@ -150,6 +150,7 @@ class UploadSecurityTest extends TestCase
                 // Rechazo válido solo si es por el fichero y no quedó nada en disco.
                 $this->assertArrayHasKey('image', $response->json('data'));
                 $this->assertSame([], Storage::disk('public')->allFiles());
+
                 continue;
             }
 
@@ -187,6 +188,7 @@ class UploadSecurityTest extends TestCase
                 // Rechazo válido solo si es por el fichero y no quedó nada en disco.
                 $this->assertArrayHasKey('avatar', $response->json('data'));
                 $this->assertSame([], Storage::disk('public')->allFiles());
+
                 continue;
             }
 

@@ -137,7 +137,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
 | F10 | Despliegue reproducible | F02 | Completada |
 | F15 | Borrado de cuenta | F18, F19 | Completada |
-| F17 | Formato Pint del backend | F15 | Pendiente (9.º) |
+| F17 | Formato Pint del backend | F15 | Completada |
 | F16 | CI: tests frontend, auditorías, Pint, Node LTS, arm64 | F17 | Pendiente (10.º) |
 | F12 | Documentación veraz e higiene | todas | Pendiente (11.º) |
 
@@ -402,7 +402,15 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
 - Tareas: `vendor/bin/pint` sobre todo el backend, sin cambios de comportamiento, en un commit propio.
 - Aceptación: `vendor/bin/pint --test` limpio; suite idéntica antes y después (mismos tests y aserciones); `git diff --stat` solo en PHP del backend.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-12-01). Pint aplicado a 73 ficheros `backend/**/*.php` (606+/482-: orden de imports, espaciado,
+  llaves, comas finales, `use` no usados eliminados). Sin cambio de conducta (imports eliminados verificados sin uso).
+- Gate orquestador (`/tmp/opencode/taskflow/lazytripz/F17-gate/`): `pint --test` exit 0, `php artisan test` 139/139
+  (537 aserciones, idéntica al baseline), `ng build` OK, `ng test` 46/46.
+- Revisión (OpenCode `revision`, misma familia que el escritor: límite conocido): `VERDICT: OK` (diff completo de
+  3736 líneas inspeccionado; menores preexistentes solo-phpdoc: typo `PetRecomendation` en factory y `LocalityFactory`
+  inexistente en `Location.php`, sin efecto runtime).
+- A F16: añadir el hash de este commit a `.git-blame-ignore-revs`.
+- Commit: `F17: aplica formato Pint al backend`.
 
 ### F16: CI
 
@@ -459,6 +467,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F13 | Controles con nombre accesible, diálogos reales, `es-ES` y validación en español, login sin consultas de disponibilidad, `index.html` sin caché | 115/115 + 42/42 + `check-headers.sh` + navegador a 390/1400 px; revisión `BLOCKED` → reparación → arreglo de gate → `VERDICT: OK` (OpenCode) | `F13: accesibilidad real, textos en espanol y despliegues sin cache vieja` |
 | F14 | Wizard con rollback y avisos en español, recomendaciones tras destinos, sin `toPromise` ni fugas RxJS, menores de accesibilidad | 115/115 + 43/43 + `check-headers.sh` + API y render a 390/1400 px; revisión `VERDICT: OK` (OpenCode) | `F14: rollback del wizard en espanol y limpieza de RxJS` |
 | F15 | Borrado con re-autenticación, decisiones por viaje en transacción, ficheros tras commit, alta Google verificada; endurecimiento de `delete` fuera de `pending` con test | 139/139 + 46/46 + `check-headers.sh` + recorrido API de los cuatro caminos en :8081; revisión OK → reparación → OK (OpenCode, pase Claude pendiente antes de producción) | `F15: borrado de cuenta con decisiones por viaje` |
+| F17 | Pint sobre 73 PHP del backend, sin conducta cambiada (imports muertos verificados); suite idéntica 139/139 | `pint --test` limpio + 139/139 + `ng build` + 46/46; revisión `VERDICT: OK` (OpenCode) | `F17: aplica formato Pint al backend` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -466,5 +475,5 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- En pausa a petición del usuario tras F13 (2026-11-30); F14 completada el 2026-12-01, F15 completada el 2026-12-01. Siguiente fase: F17. Después F16 y F12, y al final el gate de entrega completo.
+- En pausa a petición del usuario tras F13 (2026-11-30); F14 completada el 2026-12-01, F15 completada el 2026-12-01, F17 completada el 2026-12-01. Siguiente fase: F16. Después F12, y al final el gate de entrega completo.
 - Esfuerzo recomendado: high.

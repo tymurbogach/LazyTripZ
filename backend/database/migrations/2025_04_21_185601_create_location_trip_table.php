@@ -10,17 +10,17 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up()
-{
-    Schema::create('location_trip', function (Blueprint $table) {
-        $table->id();
-        $table->timestamps();
-        $table->foreignId('trip_id')->constrained()->cascadeOnUpdate()->cascadeOnDelete();
-        $table->foreignId('location_id')->constrained()->cascadeOnUpdate()->cascadeOnDelete();
-        $table->date('start_date');
-        $table->date('end_date');
+    {
+        Schema::create('location_trip', function (Blueprint $table) {
+            $table->id();
+            $table->timestamps();
+            $table->foreignId('trip_id')->constrained()->cascadeOnUpdate()->cascadeOnDelete();
+            $table->foreignId('location_id')->constrained()->cascadeOnUpdate()->cascadeOnDelete();
+            $table->date('start_date');
+            $table->date('end_date');
 
-    });
-}
+        });
+    }
 
     /**
      * Reverse the migrations.

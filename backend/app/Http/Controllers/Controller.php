@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use App\Http\Traits\ApiResponse;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 abstract class Controller
 {
-    use AuthorizesRequests, ApiResponse;
+    use ApiResponse, AuthorizesRequests;
 
     protected function sendResponse($success, $message, $data = null, $status = 200)
     {

@@ -2,12 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
+ * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
@@ -25,13 +26,13 @@ class UserFactory extends Factory
     {
         $firstName = fake()->firstName();
         $lastName = fake()->lastName();
-        $username = strtolower($firstName . random_int(100, 999));
+        $username = strtolower($firstName.random_int(100, 999));
 
         return [
-            'name' => substr($firstName . ' ' . $lastName, 0, 32),
-            'email' => substr(strtolower($firstName . '.' . $lastName), 0, 20) . '@example.com',
+            'name' => substr($firstName.' '.$lastName, 0, 32),
+            'email' => substr(strtolower($firstName.'.'.$lastName), 0, 20).'@example.com',
             'username' => substr($username, 0, 32),
-            'number_phone' => '6' . fake()->numerify('########'), // Formato español: 6XXXXXXXX
+            'number_phone' => '6'.fake()->numerify('########'), // Formato español: 6XXXXXXXX
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
@@ -43,7 +44,7 @@ class UserFactory extends Factory
      */
     public function unverified(): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
     }

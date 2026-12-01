@@ -14,11 +14,12 @@ class TripController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreTripRequest $request) {
+    public function store(StoreTripRequest $request)
+    {
         $trip = Trip::create($request->validated());
 
         $trip->users()->attach($request->user()->id, [
-            'permission' => 'admin'
+            'permission' => 'admin',
         ]);
 
         return $this->sendResponse(true, 'Viaje creado con éxito', $trip, 201);
@@ -27,19 +28,22 @@ class TripController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Trip $trip) {
+    public function show(Trip $trip)
+    {
         $this->authorize('view', $trip);
         $tripArray = $trip->toArray();
         $tripArray['last_weather_sync_at'] = $trip->last_weather_sync_at
             ? Carbon::parse($trip->last_weather_sync_at)->setTimezone('Europe/Madrid')->format('Y-m-d H:i:s')
             : null;
+
         return $this->sendResponse(true, 'Trip successfully retrieved', $tripArray);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateTripRequest $request, Trip $trip) {
+    public function update(UpdateTripRequest $request, Trip $trip)
+    {
         $this->authorize('update', $trip);
         $params = $request->validated();
 
@@ -48,14 +52,16 @@ class TripController extends Controller
         }
 
         $trip->update($params);
-        $trip->refresh(); 
+        $trip->refresh();
+
         return $this->sendResponse(true, 'Trip successfully updated', $trip);
     }
-    
+
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Trip $trip) {
+    public function destroy(Trip $trip)
+    {
         $this->authorize('delete', $trip);
         // Los ficheros del diario se recogen antes y se borran del disco
         // solo después de confirmar la transacción.
@@ -68,6 +74,7 @@ class TripController extends Controller
                 Storage::disk('public')->delete($path);
             }
         }
-        return $this->sendResponse(true, 'Trip successfully deleted',$trip);
+
+        return $this->sendResponse(true, 'Trip successfully deleted', $trip);
     }
 }

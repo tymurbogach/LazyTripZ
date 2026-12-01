@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -10,8 +11,8 @@ use Laravel\Passport\HasApiTokens;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasApiTokens;
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, Notifiable;
 
     public $appends = [
         'avatar_url',
@@ -30,7 +31,7 @@ class User extends Authenticatable
         'username',
         'avatar',
         'google_id',
-        'must_set_password'
+        'must_set_password',
     ];
 
     /**
@@ -59,7 +60,8 @@ class User extends Authenticatable
         ];
     }
 
-    public function trips() {
+    public function trips()
+    {
         return $this->belongsToMany(Trip::class)->withPivot('permission');
     }
 
@@ -68,11 +70,12 @@ class User extends Authenticatable
         return $this->hasMany(Diary::class);
     }
 
-    public function getAvatarUrlAttribute() {
-        if (!$this->avatar) {
+    public function getAvatarUrlAttribute()
+    {
+        if (! $this->avatar) {
             return null;
         }
 
-        return url('storage/' . $this->avatar);
+        return url('storage/'.$this->avatar);
     }
 }

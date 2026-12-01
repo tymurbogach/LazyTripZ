@@ -95,5 +95,4 @@ class TripAuthorizationTest extends TestCase
         $this->getJson('/api/trip/999999/activities')
             ->assertNotFound();
     }
-
 }

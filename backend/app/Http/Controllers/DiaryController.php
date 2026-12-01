@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class DiaryController extends Controller
 {
@@ -17,7 +18,7 @@ class DiaryController extends Controller
     public function getDiariesFromTrip(Trip $trip)
     {
         // Verificar que el usuario es parte del viaje
-        if (!$trip->users()->where('user_id', Auth::id())->exists()) {
+        if (! $trip->users()->where('user_id', Auth::id())->exists()) {
             return $this->sendResponse(false, 'No tienes acceso a este viaje', null, 403);
         }
 
@@ -41,7 +42,7 @@ class DiaryController extends Controller
     public function store(Request $request, Trip $trip)
     {
         // Verificar que el usuario es parte del viaje
-        if (!$trip->users()->where('user_id', Auth::id())->exists()) {
+        if (! $trip->users()->where('user_id', Auth::id())->exists()) {
             return $this->sendResponse(false, 'No tienes acceso a este viaje', null, 403);
         }
 
@@ -49,9 +50,9 @@ class DiaryController extends Controller
             $params = $request->validate([
                 'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
                 'description' => 'required|string|min:10|max:1000',
-                'date' => 'required|date|before_or_equal:today'
+                'date' => 'required|date|before_or_equal:today',
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return $this->sendResponse(false, 'Error en las validaciones', $e->errors(), 422);
         }
 
@@ -69,10 +70,11 @@ class DiaryController extends Controller
                 'user_id' => Auth::id(),
                 'image_path' => $imagePath,
                 'description' => $params['description'],
-                'date' => $params['date']
+                'date' => $params['date'],
             ]);
 
             DB::commit();
+
             return $this->sendResponse(true, 'Entrada del diario creada con éxito', $diary, 201);
         } catch (\Exception $e) {
             DB::rollBack();
@@ -80,7 +82,8 @@ class DiaryController extends Controller
             if (isset($imagePath)) {
                 Storage::disk('public')->delete($imagePath);
             }
-            return $this->sendResponse(false, 'Error al crear la entrada del diario: ' . $e->getMessage(), [], 500);
+
+            return $this->sendResponse(false, 'Error al crear la entrada del diario: '.$e->getMessage(), [], 500);
         }
     }
 
@@ -104,9 +107,9 @@ class DiaryController extends Controller
             $validated = $request->validate([
                 'description' => 'sometimes|required|string|min:10|max:1000',
                 'date' => 'sometimes|required|date|before_or_equal:today',
-                'image' => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048'
+                'image' => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif|extensions:jpeg,png,jpg,gif|max:2048',
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return $this->sendResponse(false, 'Error en las validaciones', $e->errors(), 422);
         }
 
@@ -161,7 +164,7 @@ class DiaryController extends Controller
 
             return $this->sendResponse(
                 false,
-                'Error al actualizar la entrada del diario: ' . $e->getMessage(),
+                'Error al actualizar la entrada del diario: '.$e->getMessage(),
                 [],
                 500
             );
@@ -197,12 +200,14 @@ class DiaryController extends Controller
             }
 
             DB::commit();
+
             return $this->sendResponse(true, 'Entrada del diario eliminada con éxito');
         } catch (\Exception $e) {
             DB::rollBack();
+
             return $this->sendResponse(
                 false,
-                'Error al eliminar la entrada del diario: ' . $e->getMessage(),
+                'Error al eliminar la entrada del diario: '.$e->getMessage(),
                 [],
                 500
             );

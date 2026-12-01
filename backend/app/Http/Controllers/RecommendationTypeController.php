@@ -7,7 +7,8 @@ use App\Models\Trip;
 
 class RecommendationTypeController extends Controller
 {
-    public function getRecommendationTypesFromTrip(Trip $trip) {
+    public function getRecommendationTypesFromTrip(Trip $trip)
+    {
         // 1.Recojo los tipos de recomendaciones generales del viaje
         $general_types_id = $trip->recommendations()->pluck('recommendation_type_id')->toArray();
 
@@ -34,7 +35,7 @@ class RecommendationTypeController extends Controller
     public function index()
     {
         $recomendation_types = RecommendationType::all();
-        if (!$recomendation_types) {
+        if (! $recomendation_types) {
             return $this->sendResponse(false, 'The RecommendationTypes table is empty');
         }
 

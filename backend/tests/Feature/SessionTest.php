@@ -51,7 +51,7 @@ class SessionTest extends TestCase
         ]));
 
         return $this->withUnencryptedCookies($galletas)
-            ->get('/auth/google/callback?state=' . ($query['state'] ?? ''));
+            ->get('/auth/google/callback?state='.($query['state'] ?? ''));
     }
 
     public function test_logout_revoca_solo_el_token_actual(): void
@@ -62,19 +62,19 @@ class SessionTest extends TestCase
         $tokenA = $user->createToken('DeviceA')->accessToken;
         $tokenB = $user->createToken('DeviceB')->accessToken;
 
-        $this->postJson('/api/auth/logout', [], ['Authorization' => 'Bearer ' . $tokenA])
+        $this->postJson('/api/auth/logout', [], ['Authorization' => 'Bearer '.$tokenA])
             ->assertOk();
 
         // Cada petición HTTP modela un proceso PHP independiente: se descarta
         // el guard cacheado en la app compartida del test.
         auth()->forgetGuards();
 
-        $this->getJson('/api/user', ['Authorization' => 'Bearer ' . $tokenA])
+        $this->getJson('/api/user', ['Authorization' => 'Bearer '.$tokenA])
             ->assertUnauthorized();
 
         auth()->forgetGuards();
 
-        $this->getJson('/api/user', ['Authorization' => 'Bearer ' . $tokenB])
+        $this->getJson('/api/user', ['Authorization' => 'Bearer '.$tokenB])
             ->assertOk();
     }
 

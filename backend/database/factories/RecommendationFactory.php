@@ -2,12 +2,13 @@
 
 namespace Database\Factories;
 
-use Illuminate\Database\Eloquent\Factories\Factory;
+use App\Models\Recommendation;
 use App\Models\RecommendationType;
 use App\Models\Trip;
+use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Recommendation>
+ * @extends Factory<Recommendation>
  */
 class RecommendationFactory extends Factory
 {
@@ -25,7 +26,7 @@ class RecommendationFactory extends Factory
             'Verificar documentación necesaria',
             'Planificar itinerario diario',
             'Llevar adaptador de corriente',
-            'Hacer copias de documentos importantes'
+            'Hacer copias de documentos importantes',
         ];
 
         $reasons = [
@@ -35,7 +36,7 @@ class RecommendationFactory extends Factory
             'Para evitar inconvenientes en destino',
             'Para aprovechar mejor el tiempo',
             'Para poder usar dispositivos electrónicos',
-            'En caso de pérdida de originales'
+            'En caso de pérdida de originales',
         ];
 
         return [

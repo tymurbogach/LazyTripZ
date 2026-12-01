@@ -2,13 +2,14 @@
 
 namespace Database\Factories;
 
-use Illuminate\Database\Eloquent\Factories\Factory;
-use App\Models\PetRecommendation;
 use App\Models\Pet;
-use App\Models\Trip;
+use App\Models\PetRecomendation;
+use App\Models\PetRecommendation;
+use App\Models\RecommendationType;
+use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\PetRecomendation>
+ * @extends Factory<PetRecomendation>
  */
 class PetRecommendationFactory extends Factory
 {
@@ -28,7 +29,7 @@ class PetRecommendationFactory extends Factory
             'Reservar hotel pet-friendly',
             'Programar descansos frecuentes',
             'Llevar juguete favorito',
-            'Visitar veterinario antes del viaje'
+            'Visitar veterinario antes del viaje',
         ];
 
         $petReasons = [
@@ -38,14 +39,14 @@ class PetRecommendationFactory extends Factory
             'Para asegurar el alojamiento',
             'Para el bienestar del animal',
             'Para reducir el estrés del viaje',
-            'Para verificar el estado de salud'
+            'Para verificar el estado de salud',
         ];
 
         return [
             'recommendation' => fake()->randomElement($petRecommendations),
             'reason' => fake()->randomElement($petReasons),
             'pet_id' => Pet::factory(),
-            'recommendation_type_id' => \App\Models\RecommendationType::factory(),
+            'recommendation_type_id' => RecommendationType::factory(),
         ];
     }
 }

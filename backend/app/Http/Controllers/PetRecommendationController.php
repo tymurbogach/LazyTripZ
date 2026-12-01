@@ -9,7 +9,8 @@ use Illuminate\Http\Request;
 
 class PetRecommendationController extends Controller
 {
-    public function getPetRecommendationsFromTrip(Trip $trip) {
+    public function getPetRecommendationsFromTrip(Trip $trip)
+    {
         if ($trip->pets->isEmpty()) {
             return $this->sendResponse(false, 'No hay mascotas en el viaje para generar recomendaciones');
         }
@@ -34,7 +35,7 @@ class PetRecommendationController extends Controller
         // 3.Para cada tipo, agrupo por texto de recomendación y razón, y recojo las mascotas asociadas
         $formatted = $groupedByType->map(function ($items, $typeId) {
             $typeName = optional($items->first())['recommendation_type_name'];
-            //Agrupo por texto y razón
+            // Agrupo por texto y razón
             $grouped = $items->groupBy(function ($item) {
                 return $item['recommendation'].'|'.$item['reason'];
             });
@@ -60,7 +61,8 @@ class PetRecommendationController extends Controller
         return $this->sendResponse(true, 'Recomendaciones de mascotas obtenidas con éxito', $formatted);
     }
 
-    public function generatePetRecommendationsToTrip(Request $request, Trip $trip) {
+    public function generatePetRecommendationsToTrip(Request $request, Trip $trip)
+    {
         // Si no hay mascotas, no se pueden generar recomendaciones
         if ($trip->pets->isEmpty()) {
             return $this->sendResponse(false, 'No hay mascotas en el viaje para generar recomendaciones');
@@ -85,7 +87,7 @@ class PetRecommendationController extends Controller
             return [
                 'name' => $locationTrip->location->locality,
                 'start_date' => $locationTrip->start_date,
-                'end_date' => $locationTrip->end_date
+                'end_date' => $locationTrip->end_date,
             ];
         })->all();
 
@@ -117,7 +119,7 @@ class PetRecommendationController extends Controller
         $pets_data = $trip->pets->map(function ($pet) {
             return [
                 'id' => $pet->id,
-                'type' => $pet->type
+                'type' => $pet->type,
             ];
         })->all();
 
@@ -128,16 +130,17 @@ class PetRecommendationController extends Controller
                 ->delay(now()->addSeconds($delay));
             $delay += 4; // 15 RPM Gemini free tier → 1 req each 4s
         }
-       
+
         return $this->sendResponse(true, 'Las recomendaciones sobre mascotas se están generando. Serán visibles en cuanto estén listas.');
     }
-    
-    public function destroyAll($tripId){
+
+    public function destroyAll($tripId)
+    {
         $trip = Trip::with('pets.petRecommendations')->findOrFail($tripId);
         foreach ($trip->pets as $pet) {
             $pet->petRecommendations()->delete();
         }
+
         return $this->sendResponse(true, 'Recomendaciones de mascotas eliminadas correctamente.');
     }
-
 }

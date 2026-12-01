@@ -2,26 +2,28 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use App\Models\User;
+use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
 use Storage;
 
 class AuthController extends Controller
 {
     // Función para comprobar si ya existe el nombre de usuario o email a la hora de un nuevo registro
-    public function checkField(Request $request, $field) {
-        if (!in_array($field, ['username', 'email'])) {
+    public function checkField(Request $request, $field)
+    {
+        if (! in_array($field, ['username', 'email'])) {
             return $this->sendResponse(false, 'Campo no válido', null, 400);
         }
 
         $value = $request->$field;
         $exists = User::where($field, $value)->exists();
 
-        if (!$exists) {
-            return $this->sendResponse(true, ucfirst($field) . ' disponible');
+        if (! $exists) {
+            return $this->sendResponse(true, ucfirst($field).' disponible');
         }
 
         if ($field === 'username') {
@@ -35,13 +37,14 @@ class AuthController extends Controller
     }
 
     // Función para generar nombre de usuario único cuando te registras por Google y ya existe uno con el mismo nombre
-    private function generateUniqueUsername($base) {
+    private function generateUniqueUsername($base)
+    {
         $username = $base;
         $counter = 1;
 
         // Me aseguro de que sea único en la tabla users
         while (User::where('username', $username)->exists()) {
-            $username = $base . $counter;
+            $username = $base.$counter;
             $counter++;
         }
 
@@ -49,8 +52,9 @@ class AuthController extends Controller
     }
 
     // Guardo el avatar de Google en local solo si no existe ya uno para el usuario
-    private function saveGoogleAvatar($url, $userId = null) {
-        if (!$url) {
+    private function saveGoogleAvatar($url, $userId = null)
+    {
+        if (! $url) {
             return 'avatars/default.jpg';
         }
 
@@ -67,17 +71,18 @@ class AuthController extends Controller
             return 'avatars/default.jpg';
         }
 
-        $avatarName = 'avatar_' . uniqid() . '.jpg';
-        $avatarPath = 'avatars/' . $avatarName;
+        $avatarName = 'avatar_'.uniqid().'.jpg';
+        $avatarPath = 'avatars/'.$avatarName;
         Storage::disk('public')->put($avatarPath, $avatarContents);
 
         return $avatarPath;
     }
 
     /**
-    * Store a newly created resource in storage.
-    */
-    public function register(Request $request) {
+     * Store a newly created resource in storage.
+     */
+    public function register(Request $request)
+    {
         try {
             $params = $request->validate([
                 'name' => 'required|string|max:32',
@@ -86,24 +91,26 @@ class AuthController extends Controller
                 'number_phone' => 'nullable|string|max:16|unique:users',
                 'username' => 'required|string|max:32|unique:users',
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return $this->sendResponse(false, 'Validation error', $e->errors(), 422);
         }
 
         $user = User::create($params);
+
         return $this->sendResponse(true, 'User successfully created', $user, 201);
     }
 
     /**
-    * Authenticate a user and return a token.
-    */
-    public function login(Request $request) {
+     * Authenticate a user and return a token.
+     */
+    public function login(Request $request)
+    {
         try {
             $credentials = $request->validate([
                 'username' => 'required|string',
                 'password' => 'required|string',
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return $this->sendResponse(false, 'Validation error', $e->errors(), 422);
         }
 
@@ -113,10 +120,10 @@ class AuthController extends Controller
         $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
         // 2.Intento autenticarme
-        if (!Auth::attempt([$field => $login, 'password' => $credentials['password']])) {
+        if (! Auth::attempt([$field => $login, 'password' => $credentials['password']])) {
             return $this->sendResponse(false, 'Invalid credentials', null, 401);
         }
-        
+
         // 3.Si la cuenta es de Google y aún no fijó contraseña, no emito token
         $user = Auth::user();
         if ($user->must_set_password) {
@@ -125,17 +132,19 @@ class AuthController extends Controller
 
         // 4.Creo el token
         $token = $user->createToken('AuthToken')->accessToken;
+
         return $this->sendResponse(true, 'User logged in successfully', $token);
     }
 
-/**
+    /**
      * Logout por dispositivo (F07): revoca SOLO el token de la petición
      * actual, no todos los del usuario. Otras sesiones siguen válidas.
      */
-    public function logout(Request $request) {
+    public function logout(Request $request)
+    {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return $this->sendResponse(false, 'User not authenticated', null, 401);
         }
 
@@ -154,17 +163,18 @@ class AuthController extends Controller
      * (una segunda llamada con el mismo valor da 404), la borra en la
      * misma respuesta y devuelve el token.
      */
-    public function exchangeTokenFromCookie(Request $request) {
+    public function exchangeTokenFromCookie(Request $request)
+    {
         $token = $request->cookie('auth_token');
 
-        if (!$token) {
+        if (! $token) {
             return $this->sendResponse(false, 'No token found', null, 404);
         }
 
-        $key = 'google_token_exchange_' . sha1((string) $token);
+        $key = 'google_token_exchange_'.sha1((string) $token);
         // add() es atómico: solo el primer canje guarda la marca. Vive 7 días,
         // como mínimo lo mismo que el token, para que el valor no se reutilice.
-        if (!cache()->add($key, true, now()->addDays(7))) {
+        if (! cache()->add($key, true, now()->addDays(7))) {
             return $this->sendResponse(false, 'No token found', null, 404);
         }
 
@@ -172,22 +182,25 @@ class AuthController extends Controller
             ->withoutCookie(cookie()->forget('auth_token'));
     }
 
-    public function redirectToGoogle() {
+    public function redirectToGoogle()
+    {
         $state = bin2hex(random_bytes(16));
-        cache()->put('oauth_state_' . $state, true, now()->addMinutes(10));
+        cache()->put('oauth_state_'.$state, true, now()->addMinutes(10));
         $respuesta = Socialite::driver('google')->stateless()->with(['state' => $state])->redirect();
+
         // m2: el estado viaja también en una cookie httpOnly de vida corta
         // para comprobar en el callback que responde el mismo navegador.
         return $respuesta->withCookie(cookie('oauth_state', $state, 10, '/', null, null, true, false, 'Lax'));
     }
 
-    public function googleCallback() {
+    public function googleCallback()
+    {
         try {
             $state = request('state', '');
             $estadoNavegador = request()->cookie('oauth_state');
             // El estado debe venir de la caché y coincidir con la cookie del
             // navegador que inició el flujo; si no, alguien reenvía el enlace.
-            if (!$state || !$estadoNavegador || !hash_equals((string) $estadoNavegador, (string) $state) || !cache()->pull('oauth_state_' . $state)) {
+            if (! $state || ! $estadoNavegador || ! hash_equals((string) $estadoNavegador, (string) $state) || ! cache()->pull('oauth_state_'.$state)) {
                 throw new \RuntimeException('Invalid or expired OAuth state');
             }
             $googleUser = Socialite::driver('google')->stateless()->user();
@@ -204,10 +217,10 @@ class AuthController extends Controller
             // 3.Si el usuario no existe, creo uno nuevo con una contraseña temporal.
             // El alta exige que Google confirme el email; sin verificación
             // no se crea la cuenta ni se descarga el avatar.
-            if (!$user) {
+            if (! $user) {
                 $verificadoEnGoogle = (($googleUser->getRaw()['email_verified'] ?? false) === true);
-                if (!$verificadoEnGoogle) {
-                    return redirect(rtrim(config('app.frontend_url'), '/') . '/auth/err?err=googleEmailNotVerified')
+                if (! $verificadoEnGoogle) {
+                    return redirect(rtrim(config('app.frontend_url'), '/').'/auth/err?err=googleEmailNotVerified')
                         ->withCookie(cookie()->forget('oauth_state'));
                 }
 
@@ -232,7 +245,7 @@ class AuthController extends Controller
             } elseif ($porGoogle) {
                 // 4.Cuenta ya vinculada a este Google: entra sin rotar.
                 // El avatar solo se descarga tras aceptar (sin huérfanos).
-                if (!$user->avatar) {
+                if (! $user->avatar) {
                     $user->avatar = $this->saveGoogleAvatar($avatarUrl, $user->id);
                     $user->save();
                 }
@@ -240,14 +253,14 @@ class AuthController extends Controller
                 // 5.La cuenta existe por email pero aún no está vinculada.
                 // B2: si ya cuelga de otro google_id, se rechaza sin tocarla.
                 if ($user->google_id !== null && $user->google_id !== $googleUser->id) {
-                    return redirect(rtrim(config('app.frontend_url'), '/') . '/auth/err?err=googleAccountMismatch')
+                    return redirect(rtrim(config('app.frontend_url'), '/').'/auth/err?err=googleAccountMismatch')
                         ->withCookie(cookie()->forget('oauth_state'));
                 }
                 // B2: vincular exige que Google confirme el email; si no,
                 // se rechaza sin tocar la cuenta ni descargar el avatar.
                 $verificadoEnGoogle = (($googleUser->getRaw()['email_verified'] ?? false) === true);
-                if (!$verificadoEnGoogle) {
-                    return redirect(rtrim(config('app.frontend_url'), '/') . '/auth/err?err=googleEmailNotVerified')
+                if (! $verificadoEnGoogle) {
+                    return redirect(rtrim(config('app.frontend_url'), '/').'/auth/err?err=googleEmailNotVerified')
                         ->withCookie(cookie()->forget('oauth_state'));
                 }
                 $user->google_id = $googleUser->id;
@@ -261,7 +274,7 @@ class AuthController extends Controller
                     $user->email_verified_at = now();
                 }
                 // Avatar tras aceptar el vínculo.
-                if (!$user->avatar) {
+                if (! $user->avatar) {
                     $user->avatar = $this->saveGoogleAvatar($avatarUrl, $user->id);
                 }
                 $user->save();
@@ -290,13 +303,15 @@ class AuthController extends Controller
             );
 
             $frontendUrl = rtrim(config('app.frontend_url'), '/');
+
             return redirect("{$frontendUrl}/auth/callback")
                 ->withCookie($cookie)
                 ->withCookie(cookie()->forget('oauth_state'));
 
         } catch (\Throwable $e) {
-            \Log::error('Google OAuth failed: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            \Log::error('Google OAuth failed: '.get_class($e).': '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine());
             $frontendUrl = rtrim(config('app.frontend_url'), '/');
+
             return redirect("{$frontendUrl}/auth/err?err=googleAuthFailed")
                 ->withCookie(cookie()->forget('oauth_state'));
         }

@@ -2,11 +2,11 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
+use App\Models\Location;
 use App\Models\Trip;
 use App\Models\User;
-use App\Models\Location;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 
 class TripSeeder extends Seeder
 {
@@ -17,6 +17,7 @@ class TripSeeder extends Seeder
     {
         if (Trip::count() > 0) {
             $this->command->info('Trips already exist. Skipping seeding.');
+
             return;
         }
 
@@ -32,7 +33,7 @@ class TripSeeder extends Seeder
                 $user->trips()->attach($trip->id, [
                     'permission' => 'admin',
                     'created_at' => now(),
-                    'updated_at' => now()
+                    'updated_at' => now(),
                 ]);
 
                 // Asociar con otros usuarios aleatorios
@@ -41,7 +42,7 @@ class TripSeeder extends Seeder
                     $randomUser->trips()->attach($trip->id, [
                         'permission' => 'user',
                         'created_at' => now(),
-                        'updated_at' => now()
+                        'updated_at' => now(),
                     ]);
                 }
 

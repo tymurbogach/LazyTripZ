@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use Database\Factories\ActivityFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Activity extends Model
 {
-    /** @use HasFactory<\Database\Factories\ActivityFactory> */
+    /** @use HasFactory<ActivityFactory> */
     use HasFactory;
 
     /**
@@ -20,7 +21,7 @@ class Activity extends Model
         'day',
         'time_of_day',
         'location_id',
-        'trip_id'
+        'trip_id',
     ];
 
     /**

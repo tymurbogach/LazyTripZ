@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\RecommendationType;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\RecommendationType>
+ * @extends Factory<RecommendationType>
  */
 class RecommendationTypeFactory extends Factory
 {

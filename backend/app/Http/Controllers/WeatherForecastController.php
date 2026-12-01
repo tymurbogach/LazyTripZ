@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\WeatherForecastService;
 use App\Models\Trip;
+use App\Services\WeatherForecastService;
 
 class WeatherForecastController extends Controller
 {
@@ -31,7 +31,7 @@ class WeatherForecastController extends Controller
                 // Reemplazo (no acumulación): la segunda sincronización no duplica filas.
                 $service->syncWeatherForecastToLocationTrip($locationTrip, $response['data']);
                 $saved++;
-            } elseif (!empty($response['out_of_range'])) {
+            } elseif (! empty($response['out_of_range'])) {
                 // Fechas aún sin cobertura (viaje a más de ~5 días): no es un fallo.
                 $pending[] = $location->locality;
             } else {
@@ -39,26 +39,26 @@ class WeatherForecastController extends Controller
             }
         }
 
-        if ($saved === 0 && empty($pending) && !empty($failed)) {
+        if ($saved === 0 && empty($pending) && ! empty($failed)) {
             return $this->sendResponse(
                 false,
-                'No se pudo obtener el clima de ningún destino: ' . implode(', ', $failed),
+                'No se pudo obtener el clima de ningún destino: '.implode(', ', $failed),
                 ['failed' => $failed],
                 502
             );
         }
 
         $message = 'Weather forecasts successfully saved and added to trip';
-        if (!empty($pending) || !empty($failed)) {
+        if (! empty($pending) || ! empty($failed)) {
             $parts = [];
-            if (!empty($pending)) {
-                $parts[] = 'aún sin previsión para ' . implode(', ', $pending)
-                    . ' (el pronóstico solo cubre los próximos 5 días)';
+            if (! empty($pending)) {
+                $parts[] = 'aún sin previsión para '.implode(', ', $pending)
+                    .' (el pronóstico solo cubre los próximos 5 días)';
             }
-            if (!empty($failed)) {
-                $parts[] = 'sin datos para ' . implode(', ', $failed);
+            if (! empty($failed)) {
+                $parts[] = 'sin datos para '.implode(', ', $failed);
             }
-            $message = 'Clima guardado con avisos: ' . implode('; ', $parts);
+            $message = 'Clima guardado con avisos: '.implode('; ', $parts);
         }
 
         return $this->sendResponse(true, $message, ['saved' => $saved, 'failed' => $failed]);
@@ -88,7 +88,7 @@ class WeatherForecastController extends Controller
                 // Reemplazo atómico dentro del servicio: no acumula filas.
                 $service->syncWeatherForecastToLocationTrip($locationTrip, $response['data']);
                 $saved++;
-            } elseif (!empty($response['out_of_range'])) {
+            } elseif (! empty($response['out_of_range'])) {
                 // Fechas aún sin cobertura (viaje a más de ~5 días): no es un fallo.
                 $pending[] = $location->locality;
             } else {
@@ -99,7 +99,7 @@ class WeatherForecastController extends Controller
         if ($saved === 0 && empty($pending)) {
             return $this->sendResponse(
                 false,
-                'No se pudo actualizar el clima de ningún destino: ' . implode(', ', $failed),
+                'No se pudo actualizar el clima de ningún destino: '.implode(', ', $failed),
                 ['failed' => $failed],
                 502
             );
@@ -113,16 +113,16 @@ class WeatherForecastController extends Controller
         }
 
         $message = 'Weather forecasts successfully updated for trip';
-        if (!empty($pending) || !empty($failed)) {
+        if (! empty($pending) || ! empty($failed)) {
             $parts = [];
-            if (!empty($pending)) {
-                $parts[] = 'aún sin previsión para ' . implode(', ', $pending)
-                    . ' (el pronóstico solo cubre los próximos 5 días)';
+            if (! empty($pending)) {
+                $parts[] = 'aún sin previsión para '.implode(', ', $pending)
+                    .' (el pronóstico solo cubre los próximos 5 días)';
             }
-            if (!empty($failed)) {
-                $parts[] = 'sin datos para ' . implode(', ', $failed);
+            if (! empty($failed)) {
+                $parts[] = 'sin datos para '.implode(', ', $failed);
             }
-            $message = 'Clima actualizado con avisos: ' . implode('; ', $parts);
+            $message = 'Clima actualizado con avisos: '.implode('; ', $parts);
         }
 
         return $this->sendResponse(

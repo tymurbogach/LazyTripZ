@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\WeatherForecastService;
-use Illuminate\Http\Request;
-use Carbon\Carbon;
 use App\Models\Location;
 use App\Models\LocationTrip;
 use App\Models\Trip;
+use App\Services\WeatherForecastService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class LocationTripController extends Controller
 {
@@ -25,7 +25,7 @@ class LocationTripController extends Controller
         }
 
         $formatted = $locationTrips
-            ->filter(fn($lt) => $lt->weatherForecasts->isNotEmpty())
+            ->filter(fn ($lt) => $lt->weatherForecasts->isNotEmpty())
             ->map(function ($lt) {
                 return [
                     'locality' => $lt->location->locality,
@@ -35,15 +35,15 @@ class LocationTripController extends Controller
                     'end_date' => $lt->end_date,
                     'weather_forecasts' => $lt->weatherForecasts
                         ->groupBy('day')
-                        ->map(fn($forecasts, $day) => [
+                        ->map(fn ($forecasts, $day) => [
                             'day' => $day,
-                            'weather_forecasts' => $forecasts->map(fn($f) => [
+                            'weather_forecasts' => $forecasts->map(fn ($f) => [
                                 'temperature' => round($f->temperature, 1),
                                 'rain_probability' => $f->rain_probability,
                                 'forecast' => $f->forecast,
-                                'time' => Carbon::parse($f->time)->format('G:i')
-                            ])->values()
-                        ])->values()
+                                'time' => Carbon::parse($f->time)->format('G:i'),
+                            ])->values(),
+                        ])->values(),
                 ];
             })->values();
 
@@ -63,7 +63,7 @@ class LocationTripController extends Controller
             return $this->sendResponse(false, 'Locations not found');
         }
 
-        $simple = $locationTrips->map(fn($lt) => [
+        $simple = $locationTrips->map(fn ($lt) => [
             'locality' => $lt->location->locality,
             'province' => $lt->location->province,
             'country' => $lt->location->country,
@@ -105,7 +105,7 @@ class LocationTripController extends Controller
                 ->where('location_id', $location->id)
                 ->exists();
 
-            if (!$exists) {
+            if (! $exists) {
                 $locationTrip = $location->locationTrips()->create([
                     'trip_id' => $trip->id,
                     'start_date' => $loc['start_date'],
@@ -145,7 +145,7 @@ class LocationTripController extends Controller
 
         foreach ($params['locations'] as $loc) {
             $location = Location::where('locality', $loc['locality'])->first();
-            if (!$location) {
+            if (! $location) {
                 continue;
             }
 
@@ -153,7 +153,7 @@ class LocationTripController extends Controller
                 ->where('location_id', $location->id)
                 ->first();
 
-            if (!$locationTrip) {
+            if (! $locationTrip) {
                 continue;
             }
 
@@ -178,7 +178,7 @@ class LocationTripController extends Controller
 
             if ($forecast['success']) {
                 $weatherService->syncToLocationTrip($locationTrip, $forecast['data']);
-            } elseif (!empty($forecast['out_of_range'])) {
+            } elseif (! empty($forecast['out_of_range'])) {
                 // Fechas aún sin cobertura (viaje a más de ~5 días): las fechas
                 // ya quedaron guardadas y esto no cuenta como fallo.
                 $pendingWeather[] = $location->locality;
@@ -191,16 +191,16 @@ class LocationTripController extends Controller
         // Las fechas siempre se guardan: es 200 aunque falle el clima;
         // los fallos viajan en data.failed con la misma forma siempre.
         $message = 'Locations successfully updated in trip';
-        if (!empty($pendingWeather) || !empty($failedWeather)) {
+        if (! empty($pendingWeather) || ! empty($failedWeather)) {
             $parts = [];
-            if (!empty($pendingWeather)) {
-                $parts[] = 'aún sin previsión para ' . implode(', ', $pendingWeather)
-                    . ' (el pronóstico solo cubre los próximos 5 días)';
+            if (! empty($pendingWeather)) {
+                $parts[] = 'aún sin previsión para '.implode(', ', $pendingWeather)
+                    .' (el pronóstico solo cubre los próximos 5 días)';
             }
-            if (!empty($failedWeather)) {
-                $parts[] = 'sin clima para ' . implode(', ', $failedWeather);
+            if (! empty($failedWeather)) {
+                $parts[] = 'sin clima para '.implode(', ', $failedWeather);
             }
-            $message = 'Ubicaciones actualizadas con avisos: ' . implode('; ', $parts);
+            $message = 'Ubicaciones actualizadas con avisos: '.implode('; ', $parts);
         }
 
         return $this->sendResponse(
@@ -224,7 +224,7 @@ class LocationTripController extends Controller
 
         foreach ($params['locations'] as $loc) {
             $location = Location::where('locality', $loc['locality'])->first();
-            if (!$location) {
+            if (! $location) {
                 continue;
             }
 

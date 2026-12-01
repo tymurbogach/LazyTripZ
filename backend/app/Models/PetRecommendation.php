@@ -10,15 +10,15 @@ class PetRecommendation extends Model
     use HasFactory;
 
     protected $fillable = [
-        'recommendation', 
-        'reason', 
+        'recommendation',
+        'reason',
         'recommendation_type_id',
-        'pet_id', 
+        'pet_id',
     ];
 
     protected $hidden = [
-        'created_at', 
-        'updated_at'
+        'created_at',
+        'updated_at',
     ];
 
     public function pet()

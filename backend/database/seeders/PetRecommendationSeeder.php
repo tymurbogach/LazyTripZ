@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\PetRecommendation;
 use App\Models\Pet;
+use App\Models\PetRecommendation;
 use App\Models\RecommendationType;
+use Illuminate\Database\Seeder;
 
 class PetRecommendationSeeder extends Seeder
 {
@@ -16,6 +16,7 @@ class PetRecommendationSeeder extends Seeder
     {
         if (PetRecommendation::count() > 0) {
             $this->command->info('Pet recommendations already exist. Skipping seeding.');
+
             return;
         }
 
@@ -30,7 +31,7 @@ class PetRecommendationSeeder extends Seeder
             'No es recomendable para mascotas',
             'No tiene facilidades para mascotas',
             'Requiere reserva previa para mascotas',
-            'Tiene restricciones para mascotas'
+            'Tiene restricciones para mascotas',
         ];
 
         $reasons = [
@@ -41,7 +42,7 @@ class PetRecommendationSeeder extends Seeder
             'No permite mascotas agresivas',
             'Requiere documentación especial',
             'Tiene horarios específicos',
-            'Ofrece alojamiento para mascotas'
+            'Ofrece alojamiento para mascotas',
         ];
 
         foreach ($pets as $pet) {
@@ -53,7 +54,7 @@ class PetRecommendationSeeder extends Seeder
                     'pet_id' => $pet->id,
                     'recommendation_type_id' => $type->id,
                     'recommendation' => fake()->randomElement($recommendations),
-                    'reason' => fake()->randomElement($reasons)
+                    'reason' => fake()->randomElement($reasons),
                 ]);
             }
         }

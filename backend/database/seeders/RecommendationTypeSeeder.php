@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\RecommendationType;
 use DB;
+use Illuminate\Database\Seeder;
 
 class RecommendationTypeSeeder extends Seeder
 {
@@ -15,6 +15,7 @@ class RecommendationTypeSeeder extends Seeder
     {
         if (RecommendationType::count() > 0) {
             $this->command->info('Recommendation types already exist. Skipping seeding.');
+
             return;
         }
 

@@ -39,7 +39,7 @@ class CorsTest extends TestCase
 
         $this->assertTrue(
             $acao !== $foreign && $acao !== '*',
-            "Origen ajeno no debe recibir ACAO propio ni '*', recibido: " . var_export($acao, true)
+            "Origen ajeno no debe recibir ACAO propio ni '*', recibido: ".var_export($acao, true)
         );
     }
 
@@ -67,7 +67,7 @@ class CorsTest extends TestCase
 
         $this->assertTrue(
             $acao !== $foreign && $acao !== '*',
-            "Preflight ajeno no debe recibir ACAO propio ni '*', recibido: " . var_export($acao, true)
+            "Preflight ajeno no debe recibir ACAO propio ni '*', recibido: ".var_export($acao, true)
         );
     }
 }

@@ -98,12 +98,12 @@ class OAuthStateTest extends TestCase
         $this->createPersonalClient();
 
         $estado = 'estado-sin-navegador';
-        cache()->put('oauth_state_' . $estado, true, now()->addMinutes(10));
+        cache()->put('oauth_state_'.$estado, true, now()->addMinutes(10));
 
         $this->fakeGoogle('google-404', 'sin.navegador@example.com');
 
         // El estado existe en caché pero no hay cookie: no entra.
-        $this->get('/auth/google/callback?state=' . $estado)
+        $this->get('/auth/google/callback?state='.$estado)
             ->assertRedirect('http://localhost:4200/auth/err?err=googleAuthFailed');
 
         $this->assertDatabaseMissing('users', ['email' => 'sin.navegador@example.com']);
@@ -128,7 +128,7 @@ class OAuthStateTest extends TestCase
 
         // Las cookies se reenvían tal cual las fijó el servidor.
         $this->withUnencryptedCookies($falsas)
-            ->get('/auth/google/callback?state=' . $estado)
+            ->get('/auth/google/callback?state='.$estado)
             ->assertRedirect('http://localhost:4200/auth/err?err=googleAuthFailed');
 
         $this->assertDatabaseMissing('users', ['email' => 'distinto.navegador@example.com']);
@@ -144,7 +144,7 @@ class OAuthStateTest extends TestCase
         $this->fakeGoogle('google-406', 'con.navegador@example.com');
 
         $this->withUnencryptedCookies($cookies)
-            ->get('/auth/google/callback?state=' . $estado)
+            ->get('/auth/google/callback?state='.$estado)
             ->assertRedirect('http://localhost:4200/auth/callback');
 
         $this->assertDatabaseHas('users', ['email' => 'con.navegador@example.com']);
@@ -168,7 +168,7 @@ class OAuthStateTest extends TestCase
         $this->fakeGoogle('google-407', 'cruzado.navegador@example.com');
 
         $this->withUnencryptedCookies($galletas1)
-            ->get('/auth/google/callback?state=' . $estado2)
+            ->get('/auth/google/callback?state='.$estado2)
             ->assertRedirect('http://localhost:4200/auth/err?err=googleAuthFailed');
 
         $this->assertDatabaseMissing('users', ['email' => 'cruzado.navegador@example.com']);

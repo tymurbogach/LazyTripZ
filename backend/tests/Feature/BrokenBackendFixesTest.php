@@ -10,9 +10,9 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Passport\Passport;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -203,7 +203,7 @@ class BrokenBackendFixesTest extends TestCase
         ]));
 
         $this->withUnencryptedCookies($galletas)
-            ->get('/auth/google/callback?state=' . ($query['state'] ?? ''))
+            ->get('/auth/google/callback?state='.($query['state'] ?? ''))
             ->assertRedirect('http://localhost:4200/auth/callback');
 
         $this->assertDatabaseHas('users', [

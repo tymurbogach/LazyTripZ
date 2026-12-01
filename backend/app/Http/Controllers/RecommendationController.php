@@ -10,7 +10,8 @@ use Illuminate\Http\Request;
 
 class RecommendationController extends Controller
 {
-    public function getRecommendationsFromTrip(Trip $trip) {
+    public function getRecommendationsFromTrip(Trip $trip)
+    {
         $recommendations = $trip->recommendations()->with('recommendationType')->get();
         if ($recommendations->isEmpty()) {
             return $this->sendResponse(false, 'No hay recomendaciones para este viaje');
@@ -20,22 +21,24 @@ class RecommendationController extends Controller
             ->groupBy('recommendation_type_id')
             ->map(function ($recommendations) {
                 $typeName = optional($recommendations->first()->recommendationType)->label;
+
                 return [
                     'name' => $typeName,
                     'items' => $recommendations->map(function ($recommendation) {
                         return [
                             'recommendation' => $recommendation->recommendation,
-                            'reason' => $recommendation->reason
+                            'reason' => $recommendation->reason,
                         ];
                     })->values(),
                 ];
             }
-        )->values();
+            )->values();
 
         return $this->sendResponse(true, 'Recomendaciones obtenidas con éxito', $formatted);
     }
 
-    public function generateRecommendationsToTrip(Request $request, Trip $trip) {
+    public function generateRecommendationsToTrip(Request $request, Trip $trip)
+    {
         try {
             // Tope 23: hay 23 tipos en el seeder y cada tipo encola un job de Gemini.
             $params = $request->validate([
@@ -82,13 +85,14 @@ class RecommendationController extends Controller
                 ->delay(now()->addSeconds($delay));
             $delay += 4; // 15 RPM Gemini free tier → 1 req each 4s
         }
-       
+
         return $this->sendResponse(true, 'Las recomendaciones se están generando. Serán visibles en cuanto estén listas.');
     }
 
-    public function destroyAll($tripId) {
+    public function destroyAll($tripId)
+    {
         Recommendation::where('trip_id', $tripId)->delete();
+
         return $this->sendResponse(true, 'Recomendaciones eliminadas');
     }
-
 }

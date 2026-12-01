@@ -7,8 +7,8 @@ use App\Models\PetRecommendation;
 use App\Models\RecommendationType;
 use App\Services\RecommendationService;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
@@ -19,11 +19,15 @@ class GeneratePetRecommendationsJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $backoff = 30; // 30s entre reintentos para respetar rate limits de Gemini
 
     protected $locations;
+
     protected $type;
+
     protected $trip_id;
+
     protected $pets;
 
     public function __construct(array $locations, string $type, int $trip_id, array $pets)
@@ -58,6 +62,7 @@ class GeneratePetRecommendationsJob implements ShouldQueue
                 'type' => $this->type,
                 'trip_id' => $this->trip_id,
             ]);
+
             return;
         }
 
@@ -70,7 +75,7 @@ class GeneratePetRecommendationsJob implements ShouldQueue
 
             foreach ($recommendations as $recommendation) {
                 foreach ((array) ($recommendation['pet_id'] ?? []) as $pet_id) {
-                    if (!in_array((int) $pet_id, $tripPetIds, true)) {
+                    if (! in_array((int) $pet_id, $tripPetIds, true)) {
                         continue;
                     }
                     PetRecommendation::create([

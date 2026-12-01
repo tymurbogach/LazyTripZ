@@ -10,22 +10,21 @@ class Recommendation extends Model
     use HasFactory;
 
     protected $fillable = [
-        'recommendation', 
-        'reason', 
-        'recommendation_type_id', 
-        'trip_id'
-    ]; 
+        'recommendation',
+        'reason',
+        'recommendation_type_id',
+        'trip_id',
+    ];
 
     protected $hidden = [
-        'created_at', 
-        'updated_at'
+        'created_at',
+        'updated_at',
     ];
 
     public function recommendationType()
     {
         return $this->belongsTo(RecommendationType::class);
     }
-
 
     public function trip()
     {

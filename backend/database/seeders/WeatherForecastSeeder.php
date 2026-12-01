@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\WeatherForecast;
+use Illuminate\Database\Seeder;
 
 class WeatherForecastSeeder extends Seeder
 {
@@ -14,6 +14,7 @@ class WeatherForecastSeeder extends Seeder
     {
         if (WeatherForecast::count() > 0) {
             $this->command->info('Weather forecasts already exist. Skipping seeding.');
+
             return;
         }
 

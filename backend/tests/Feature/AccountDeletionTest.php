@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Diary;
 use App\Models\Location;
 use App\Models\Trip;
 use App\Models\User;

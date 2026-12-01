@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Recommendation;
-use App\Models\Trip;
 use App\Models\RecommendationType;
+use App\Models\Trip;
+use Illuminate\Database\Seeder;
 
 class RecommendationSeeder extends Seeder
 {
@@ -16,6 +16,7 @@ class RecommendationSeeder extends Seeder
     {
         if (Recommendation::count() > 0) {
             $this->command->info('Recommendations already exist. Skipping seeding.');
+
             return;
         }
 
@@ -28,7 +29,7 @@ class RecommendationSeeder extends Seeder
                 ->count(rand(3, 5))
                 ->create([
                     'trip_id' => $trip->id,
-                    'recommendation_type_id' => $types->random()->id
+                    'recommendation_type_id' => $types->random()->id,
                 ]);
         }
 

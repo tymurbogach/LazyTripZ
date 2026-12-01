@@ -251,13 +251,13 @@ class WeatherAndQuotaTest extends TestCase
             // El prompt lista cada mascota como "con ID {id}": el ajeno no aparece.
             $text = (string) json_encode($request->data());
 
-            return !str_contains($text, 'ID ' . $foreignPet->id);
+            return ! str_contains($text, 'ID '.$foreignPet->id);
         });
         Http::assertSent(function ($request) use ($pet) {
             // La mascota propia sí llega al cuerpo que lee Gemini.
             $text = (string) json_encode($request->data());
 
-            return str_contains($text, 'ID ' . $pet->id);
+            return str_contains($text, 'ID '.$pet->id);
         });
     }
 

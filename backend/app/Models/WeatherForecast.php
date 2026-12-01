@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use Database\Factories\WeatherForecastFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class WeatherForecast extends Model
 {
-    /** @use HasFactory<\Database\Factories\WeatherForecastFactory> */
+    /** @use HasFactory<WeatherForecastFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -16,14 +17,13 @@ class WeatherForecast extends Model
         'forecast',
         'day',
         'time',
-        'location_trip_id'
+        'location_trip_id',
     ];
 
     protected $hidden = [
         'created_at',
-        'updated_at'
+        'updated_at',
     ];
-
 
     public function locationTrip()
     {

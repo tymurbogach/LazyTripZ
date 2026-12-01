@@ -13,11 +13,11 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RecommendationTypeSeeder::class,
-            //UserSeeder::class,
-            //LocationSeeder::class,
-            //TripSeeder::class,
-            //PetSeeder::class,
-            //ActivitySeeder::class,
+            // UserSeeder::class,
+            // LocationSeeder::class,
+            // TripSeeder::class,
+            // PetSeeder::class,
+            // ActivitySeeder::class,
         ]);
     }
 }

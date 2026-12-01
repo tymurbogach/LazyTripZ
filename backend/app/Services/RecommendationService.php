@@ -8,13 +8,14 @@ use Illuminate\Support\Facades\Log;
 class RecommendationService
 {
     private const GEMINI_TIMEOUT_SECONDS = 30;
+
     private const GEMINI_MAX_429_RETRIES = 2;
 
     private function callGemini(string $prompt, array $responseSchema): array
     {
         $apiKey = config('services.gemini.key');
-        $model  = config('services.gemini.model');
-        $url    = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+        $model = config('services.gemini.model');
+        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
         $payload = [
             'systemInstruction' => [
@@ -24,9 +25,9 @@ class RecommendationService
                 ['parts' => [['text' => $prompt]]],
             ],
             'generationConfig' => [
-                'temperature'      => 0.7,
+                'temperature' => 0.7,
                 'responseMimeType' => 'application/json',
-                'responseSchema'   => $responseSchema,
+                'responseSchema' => $responseSchema,
             ],
         ];
 
@@ -39,7 +40,7 @@ class RecommendationService
                 $response = Http::timeout(self::GEMINI_TIMEOUT_SECONDS)->post($url, $payload);
             } catch (\Throwable $e) {
                 Log::error('Gemini request failed', ['error' => $e->getMessage()]);
-                throw new \RuntimeException('Gemini request failed: ' . $e->getMessage(), 0, $e);
+                throw new \RuntimeException('Gemini request failed: '.$e->getMessage(), 0, $e);
             }
 
             if ($response->successful()) {
@@ -50,12 +51,13 @@ class RecommendationService
             if ($status === 429 && $attempt < self::GEMINI_MAX_429_RETRIES) {
                 $attempt++;
                 sleep(1);
+
                 continue;
             }
 
             Log::error("Gemini API error [{$status}]", [
                 'status' => $status,
-                'body'   => $response->body(),
+                'body' => $response->body(),
             ]);
             throw new \RuntimeException("Gemini API error [{$status}].");
         }
@@ -65,7 +67,7 @@ class RecommendationService
 
         $json = json_decode($content, true);
 
-        if (!is_array($json)) {
+        if (! is_array($json)) {
             Log::error('Respuesta de Gemini no es JSON válido', ['content' => $content]);
             throw new \RuntimeException('Gemini response is not valid JSON.');
         }
@@ -78,8 +80,7 @@ class RecommendationService
 
     public function generateRecommendations(array $locations, $type_model): array
     {
-        $detail_trip = collect($locations)->map(fn($l) =>
-            "- Estaré en {$l['name']} del {$l['start_date']} al {$l['end_date']}."
+        $detail_trip = collect($locations)->map(fn ($l) => "- Estaré en {$l['name']} del {$l['start_date']} al {$l['end_date']}."
         )->implode("\n");
 
         $type_prompt = $type_model->prompt_template
@@ -95,12 +96,12 @@ class RecommendationService
         PROMPT;
 
         $schema = [
-            'type'  => 'array',
+            'type' => 'array',
             'items' => [
-                'type'       => 'object',
+                'type' => 'object',
                 'properties' => [
                     'recomendacion' => ['type' => 'string', 'description' => 'Recomendación concreta'],
-                    'motivo'        => ['type' => 'string', 'description' => 'Por qué es útil'],
+                    'motivo' => ['type' => 'string', 'description' => 'Por qué es útil'],
                 ],
                 'required' => ['recomendacion', 'motivo'],
             ],
@@ -113,12 +114,10 @@ class RecommendationService
 
     public function generatePetRecommendationsForEachPet(array $locations, $type_model, array $pets): array
     {
-        $details_trip = collect($locations)->map(fn($l) =>
-            "- Estaré en {$l['name']} del {$l['start_date']} al {$l['end_date']}."
+        $details_trip = collect($locations)->map(fn ($l) => "- Estaré en {$l['name']} del {$l['start_date']} al {$l['end_date']}."
         )->implode("\n");
 
-        $details_pets = collect($pets)->map(fn($p) =>
-            "- Mascota tipo '{$p['type']}' con ID {$p['id']}"
+        $details_pets = collect($pets)->map(fn ($p) => "- Mascota tipo '{$p['type']}' con ID {$p['id']}"
         )->implode("\n");
 
         $pets_text = collect($pets)->pluck('type')->implode(' y ') ?: 'mascotas';
@@ -145,17 +144,17 @@ class RecommendationService
         PROMPT;
 
         $schema = [
-            'type'  => 'array',
+            'type' => 'array',
             'items' => [
-                'type'       => 'object',
+                'type' => 'object',
                 'properties' => [
-                    'pet_id'        => [
-                        'type'  => 'array',
+                    'pet_id' => [
+                        'type' => 'array',
                         'items' => ['type' => 'integer'],
                         'description' => 'IDs de las mascotas a las que aplica',
                     ],
                     'recomendacion' => ['type' => 'string'],
-                    'motivo'        => ['type' => 'string'],
+                    'motivo' => ['type' => 'string'],
                 ],
                 'required' => ['pet_id', 'recomendacion', 'motivo'],
             ],

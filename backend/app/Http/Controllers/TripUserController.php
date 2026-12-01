@@ -2,28 +2,29 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\User;
 use App\Models\Trip;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class TripUserController extends Controller
 {
-    public function getTripsFromUser(Request $request) {
+    public function getTripsFromUser(Request $request)
+    {
         $user = User::find($request->user()->id);
-        if (!$user) {
+        if (! $user) {
             return $this->sendResponse(false, 'Usuario inválido');
         }
 
         $trips = $user->trips()->with([
-            'pets', 
-            'locations', 
-            'activities', 
-            'locationTrips.location', 
-            'locationTrips.weatherForecasts'
+            'pets',
+            'locations',
+            'activities',
+            'locationTrips.location',
+            'locationTrips.weatherForecasts',
         ])->get();
 
-        if (!$trips) {
+        if (! $trips) {
             return $this->sendResponse(false, 'No tienes viajes programados');
         }
 
@@ -38,10 +39,10 @@ class TripUserController extends Controller
 
                 'pets' => $trip->pets->map(function ($pet) {
                     return [
-                        'type' => $pet->type
+                        'type' => $pet->type,
                     ];
                 })->values(),
-                
+
                 'locations' => $trip->locationTrips->map(function ($locationTrip) use ($trip) {
                     return [
                         'locality' => $locationTrip->location->locality,
@@ -51,7 +52,7 @@ class TripUserController extends Controller
                         'end_date' => $locationTrip->end_date,
 
                         'weather_forecasts' => $locationTrip->weatherForecasts
-                            ->groupBy('day')    
+                            ->groupBy('day')
                             ->map(function ($weather_forecast, $day) {
                                 return [
                                     'min_temperature' => round($weather_forecast->min('temperature'), 1),
@@ -60,33 +61,37 @@ class TripUserController extends Controller
                                     'day' => $day,
                                 ];
                             }
-                        )->values(),
+                            )->values(),
 
                         'activities' => $trip->activities->map(function ($activity) {
                             return [
                                 'description' => $activity->description,
-                                'day' => $activity->day
+                                'day' => $activity->day,
                             ];
                         })->values(),
                     ];
                 }),
             ];
         });
+
         return $this->sendResponse(true, 'Trips successfully retrieved', $formattedTrips);
     }
 
-    public function getPermissionUserFromTrip(Request $request, Trip $trip) {
-        if (!$trip->users()->where('user_id', $request->user()->id)->exists()) {
+    public function getPermissionUserFromTrip(Request $request, Trip $trip)
+    {
+        if (! $trip->users()->where('user_id', $request->user()->id)->exists()) {
             return $this->sendResponse(false, 'User not found in trip');
         }
 
         $permission = $trip->users()->where('user_id', $request->user()->id)->first()->pivot->permission;
+
         return $this->sendResponse(true, 'Permission successfully retrieved', $permission);
     }
 
-    public function getUsersFromTrip(Trip $trip) {
+    public function getUsersFromTrip(Trip $trip)
+    {
         $users = $trip->users;
-        if (!$users) {
+        if (! $users) {
             return $this->sendResponse(false, 'Users not found');
         }
 
@@ -108,14 +113,14 @@ class TripUserController extends Controller
         return $this->sendResponse(true, 'Users successfully retrieved', $members);
     }
 
-
-    public function addUserToTrip(Request $request, Trip $trip, User $user) {
+    public function addUserToTrip(Request $request, Trip $trip, User $user)
+    {
         if ($trip->users()->where('user_id', $user->id)->exists()) {
             return $this->sendResponse(false, 'User already exists in trip');
         }
 
         $trip->users()->attach($user, [
-            'permission' => 'user'
+            'permission' => 'user',
         ]);
 
         // Respuesta minimizada, igual que en getUsersFromTrip.
@@ -133,10 +138,10 @@ class TripUserController extends Controller
         ]);
     }
 
-
-    public function updatePermissionUserFromTrip(Request $request, Trip $trip, User $user) {
+    public function updatePermissionUserFromTrip(Request $request, Trip $trip, User $user)
+    {
         $member = $trip->users()->where('user_id', $user->id)->first();
-        if (!$member) {
+        if (! $member) {
             return $this->sendResponse(false, 'User not found in trip');
         }
 
@@ -151,16 +156,16 @@ class TripUserController extends Controller
         }
 
         $trip->users()->updateExistingPivot($user, [
-            'permission' => $params['permission']
+            'permission' => $params['permission'],
         ]);
 
         return $this->sendResponse(true, 'Permission user successfully updated in trip', $params['permission']);
     }
 
-
-    public function removeUserFromTrip(Trip $trip, User $user) {
+    public function removeUserFromTrip(Trip $trip, User $user)
+    {
         $member = $trip->users()->where('user_id', $user->id)->first();
-        if (!$member) {
+        if (! $member) {
             return $this->sendResponse(false, 'User not found in trip');
         }
 
@@ -170,13 +175,15 @@ class TripUserController extends Controller
         }
 
         $trip->users()->detach($user);
+
         return $this->sendResponse(true, 'User successfully removed from trip');
     }
 
-    public function exitUserFromTrip(Request $request, Trip $trip) {
+    public function exitUserFromTrip(Request $request, Trip $trip)
+    {
         $user = $request->user();
         $member = $trip->users()->where('user_id', $user->id)->first();
-        if (!$member) {
+        if (! $member) {
             return $this->sendResponse(false, 'User not found in trip');
         }
 
@@ -190,6 +197,7 @@ class TripUserController extends Controller
         }
 
         $trip->users()->detach($user);
+
         return $this->sendResponse(true, 'User successfully exited from trip');
     }
 
@@ -198,7 +206,7 @@ class TripUserController extends Controller
      */
     private function tripWouldBeLeftWithoutAdmin(Trip $trip, int $excludedUserId): bool
     {
-        return !$trip->users()
+        return ! $trip->users()
             ->wherePivot('permission', 'admin')
             ->wherePivot('user_id', '!=', $excludedUserId)
             ->exists();

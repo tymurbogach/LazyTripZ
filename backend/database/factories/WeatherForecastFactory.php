@@ -3,10 +3,11 @@
 namespace Database\Factories;
 
 use App\Models\Location;
+use App\Models\WeatherForecast;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\WeatherForecast>
+ * @extends Factory<WeatherForecast>
  */
 class WeatherForecastFactory extends Factory
 {
@@ -27,7 +28,7 @@ class WeatherForecastFactory extends Factory
             'Tormenta',
             'Nevada ligera',
             'Nevada moderada',
-            'Niebla'
+            'Niebla',
         ];
 
         return [
