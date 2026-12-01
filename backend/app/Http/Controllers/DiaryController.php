@@ -119,16 +119,17 @@ class DiaryController extends Controller
             // Iniciar transacción
             DB::beginTransaction();
 
+            // La imagen anterior se conserva hasta confirmar la nueva fila:
+            // si la BD falla, la fila sigue apuntando a un fichero válido.
+            $imagenAnterior = $diary->image_path;
+            $imagenNueva = null;
+
             // Manejar la imagen si se proporciona una nueva
             if ($request->hasFile('image')) {
-                // Eliminar imagen anterior si existe
-                if ($diary->image_path) {
-                    Storage::disk('public')->delete($diary->image_path);
-                }
-
                 // Guardar nueva imagen con nombre y extensión del servidor.
                 $image = $request->file('image');
-                $validated['image_path'] = $image->store('diaries', 'public');
+                $imagenNueva = $image->store('diaries', 'public');
+                $validated['image_path'] = $imagenNueva;
             }
 
             // Actualizar el diario
@@ -137,6 +138,11 @@ class DiaryController extends Controller
 
             // Confirmar transacción
             DB::commit();
+
+            // Solo tras confirmar: la imagen vieja ya no la usa ninguna fila.
+            if ($imagenNueva && $imagenAnterior && $imagenAnterior !== $imagenNueva) {
+                Storage::disk('public')->delete($imagenAnterior);
+            }
 
             // Retornar respuesta exitosa
             return $this->sendResponse(

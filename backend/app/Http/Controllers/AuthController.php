@@ -201,8 +201,16 @@ class AuthController extends Controller
             $porGoogle = User::where('google_id', $googleUser->id)->first();
             $user = $porGoogle ?? User::where('email', $googleUser->email)->first();
 
-            // 3.Si el usuario no existe, creo uno nuevo con una contraseña temporal
+            // 3.Si el usuario no existe, creo uno nuevo con una contraseña temporal.
+            // El alta exige que Google confirme el email; sin verificación
+            // no se crea la cuenta ni se descarga el avatar.
             if (!$user) {
+                $verificadoEnGoogle = (($googleUser->getRaw()['email_verified'] ?? false) === true);
+                if (!$verificadoEnGoogle) {
+                    return redirect(rtrim(config('app.frontend_url'), '/') . '/auth/err?err=googleEmailNotVerified')
+                        ->withCookie(cookie()->forget('oauth_state'));
+                }
+
                 // Uso la parte local del email como nombre de usuario base
                 $baseUsername = explode('@', $googleUser->email)[0];
                 $username = $this->generateUniqueUsername($baseUsername);
@@ -219,6 +227,8 @@ class AuthController extends Controller
                     'password' => Str::random(40),
                     'must_set_password' => true,
                 ]);
+                $user->email_verified_at = now();
+                $user->save();
             } elseif ($porGoogle) {
                 // 4.Cuenta ya vinculada a este Google: entra sin rotar.
                 // El avatar solo se descarga tras aceptar (sin huérfanos).
@@ -243,20 +253,20 @@ class AuthController extends Controller
                 $user->google_id = $googleUser->id;
                 // M3: con el email sin verificar se rota la contraseña a una
                 // aleatoria, se exige fijar una nueva y se revocan los tokens.
-                if ($user->email_verified_at === null) {
+                // Un solo save() para todos los cambios del vínculo.
+                $rotaPassword = $user->email_verified_at === null;
+                if ($rotaPassword) {
                     $user->password = Str::random(40);
                     $user->must_set_password = true;
                     $user->email_verified_at = now();
-                    $user->save();
-                    $user->tokens()->update(['revoked' => true]);
-                }
-                if ($user->isDirty()) {
-                    $user->save();
                 }
                 // Avatar tras aceptar el vínculo.
                 if (!$user->avatar) {
                     $user->avatar = $this->saveGoogleAvatar($avatarUrl, $user->id);
-                    $user->save();
+                }
+                $user->save();
+                if ($rotaPassword) {
+                    $user->tokens()->update(['revoked' => true]);
                 }
             }
 

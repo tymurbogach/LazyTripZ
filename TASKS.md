@@ -136,7 +136,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F08 | Fiabilidad de Gemini y OpenWeather | F05 | Completada |
 | F09 | Frontend: rutas públicas, auth, proxy, tests reales | F07 | Completada |
 | F10 | Despliegue reproducible | F02 | Completada |
-| F15 | Borrado de cuenta | F18, F19 | Pendiente (8.º, siguiente) |
+| F15 | Borrado de cuenta | F18, F19 | Completada |
 | F17 | Formato Pint del backend | F15 | Pendiente (9.º) |
 | F16 | CI: tests frontend, auditorías, Pint, Node LTS, arm64 | F17 | Pendiente (10.º) |
 | F12 | Documentación veraz e higiene | todas | Pendiente (11.º) |
@@ -378,7 +378,25 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
   último admin sin decisión → 422 con los viajes y sin borrado; con traspaso → el miembro elegido es admin y el viaje sigue; con
   borrado confirmado → el viaje y sus ficheros desaparecen; el traspaso a alguien que no es miembro → 422; borrar un viaje elimina
   sus ficheros. Recorrido en navegador de los tres caminos.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-12-01). `DELETE /api/user` exige `current_password` (`DeleteAccountRequest`), 422 sin borrar
+  ante password errónea/ausente, 403 con `must_set_password` para cuentas Google sin contraseña propia; `GET /api/user/deletion-preview`
+  con viajes de último-admin y miembros minimizados; decisiones por viaje (`transfer` a miembro real, `delete` con `confirm`),
+  todo en una transacción con ficheros borrados tras el commit; `locations` nunca borradas; avatar por defecto preservado;
+  `oauth_access_tokens` y `oauth_refresh_tokens` del usuario eliminados. `TripController::destroy` borra los ficheros del diario;
+  `DiaryController::update` conserva la imagen vieja hasta el commit. Heredado de F19 aplicado: alta Google exige `email_verified`
+  y marca `email_verified_at`, un solo `save()` en la rotación.
+- Tests escritos antes por un escritor independiente (`AccountDeletionTest` 20 con el de la reparación, `GoogleLinkOrderTest` 4,
+  spec de mapeo de errores de Google 3; 24 de 27 rojos por funcionalidad ausente, 0 regresiones). Conflicto entre tests resuelto
+  solo en tests: 3 fakes viejos modelan Google real con `'email_verified' => true`. Gate orquestador
+  (`/tmp/opencode/taskflow/lazytripz/F15-gate/`): 139/139 (537 aserciones), `ng build` OK, `ng test` 46/46,
+  `check-headers.sh` OK, recorrido API en :8081 con MariaDB real de los tres caminos (422/422/200 con DB a cero) más el camino
+  de la reparación (miembro raso + `delete` → 422, viaje intacto) y render 390/1400 px.
+- Revisión (OpenCode `revision`, misma familia que el escritor: límite conocido): `VERDICT: OK` + 1 mayor de endurecimiento
+  (`delete` aceptado fuera de `pending`, que saltaba la `TripPolicy`), reparado con test nuevo y segunda revisión `VERDICT: OK`.
+  Límite pendiente: F15 pedía revisor Claude (otra familia); no disponible en esta sesión. Se recomienda un pase Claude antes
+  del redespliegue en producción. Menores a F12: fichero borrado dentro de la transacción en `DiaryController::destroy` y
+  `UserController::updateAvatar`, doble escritura en el alta Google, `distinct` en decisiones, cobertura del rollback tras
+  `store()` en diary update.
 
 ### F17: Formato Pint del backend
 
@@ -409,6 +427,9 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
   - [ ] Heredado de F13: `APP_LOCALE=es` en `phpunit.xml`.
   - [ ] Heredado de F20: test de `max:23` que pueda fallar, tests de refresco solo pendiente y de `PUT` lejano, `stopOnFirstFailure()`
     en validadores de arrays, comentario de `AppServiceProvider`, mensaje en inglés de `LocationTripController`.
+  - [ ] Heredado de F15: mover el borrado de fichero tras el commit en `DiaryController::destroy` y `UserController::updateAvatar`;
+    fijar `email_verified_at` en el `create` del alta Google; `distinct` en `decisions` de `DeleteAccountRequest` + test;
+    test de rollback del diario ante fallo de BD tras `store()`.
   - [ ] Higiene de la auditoría (m12): docblocks de tests "hoy en ROJO", FormRequests sin uso, alias de `WeatherSyncService`,
     comparaciones con `http://localhost:8000/storage`, comentarios engañosos, "openAI", erratas de `deploy.sh`; `laravel/sanctum` si no se usa.
 - Aceptación: `grep -rE "viewer|19 categor|19 categories|Laravel 11|NgRx|php8.3-fpm|hoy están en ROJO|WeatherSyncService"` sin
@@ -437,6 +458,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F20 | Clima con cupo compartido, sin duplicados y con fallos visibles; viajes lejanos sin error; URL de OpenWeather compatible; límites de arrays y mascotas; tests de F08 | 114/114 + 26/26; revisión `BLOCKED` (500 en PUT y ruta sin límite) → reparación → `VERDICT: OK` | `F20: limita y hace visible el clima y cubre los fixes de IA` |
 | F13 | Controles con nombre accesible, diálogos reales, `es-ES` y validación en español, login sin consultas de disponibilidad, `index.html` sin caché | 115/115 + 42/42 + `check-headers.sh` + navegador a 390/1400 px; revisión `BLOCKED` → reparación → arreglo de gate → `VERDICT: OK` (OpenCode) | `F13: accesibilidad real, textos en espanol y despliegues sin cache vieja` |
 | F14 | Wizard con rollback y avisos en español, recomendaciones tras destinos, sin `toPromise` ni fugas RxJS, menores de accesibilidad | 115/115 + 43/43 + `check-headers.sh` + API y render a 390/1400 px; revisión `VERDICT: OK` (OpenCode) | `F14: rollback del wizard en espanol y limpieza de RxJS` |
+| F15 | Borrado con re-autenticación, decisiones por viaje en transacción, ficheros tras commit, alta Google verificada; endurecimiento de `delete` fuera de `pending` con test | 139/139 + 46/46 + `check-headers.sh` + recorrido API de los cuatro caminos en :8081; revisión OK → reparación → OK (OpenCode, pase Claude pendiente antes de producción) | `F15: borrado de cuenta con decisiones por viaje` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -444,5 +466,5 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- En pausa a petición del usuario tras F13 (2026-11-30); F14 completada el 2026-12-01. Siguiente fase: F15. Después F17, F16 y F12, y al final el gate de entrega completo.
+- En pausa a petición del usuario tras F13 (2026-11-30); F14 completada el 2026-12-01, F15 completada el 2026-12-01. Siguiente fase: F17. Después F16 y F12, y al final el gate de entrega completo.
 - Esfuerzo recomendado: high.

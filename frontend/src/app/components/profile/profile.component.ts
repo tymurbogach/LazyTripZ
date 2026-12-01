@@ -1,8 +1,10 @@
 import { Component, OnInit } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../services/auth.service';
 import { UserService } from '../../services/user.service';
 import { DialogService } from '../../services/dialog.service';
 import { User, Response } from '../../interfaces/response.interface';
+import { DeleteAccountDialogComponent } from './delete-account-dialog/delete-account-dialog.component';
 import { SpinnerComponent } from "../utilities/spinner/spinner.component";
 
 import { MatIconModule } from '@angular/material/icon';
@@ -26,7 +28,8 @@ export class ProfileComponent implements OnInit {
   constructor(
     private authService: AuthService,
     private userService: UserService,
-    private dialogService: DialogService
+    private dialogService: DialogService,
+    private dialog: MatDialog
   ) {}
 
   ngOnInit(): void {
@@ -157,6 +160,16 @@ export class ProfileComponent implements OnInit {
           this.dialogService.error(this.mensajeError(err, 'Error al cambiar el email'));
         }
       });
+    });
+  }
+
+  // Abre el diálogo de borrado de cuenta: decisiones por viaje,
+  // confirmación explícita y contraseña actual. Al borrar, el diálogo
+  // limpia la sesión igual que un logout.
+  borrarCuenta(): void {
+    this.dialog.open(DeleteAccountDialogComponent, {
+      width: '560px',
+      disableClose: true,
     });
   }
 }

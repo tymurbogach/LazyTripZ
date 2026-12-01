@@ -199,6 +199,7 @@ class BrokenBackendFixesTest extends TestCase
             'name' => 'Persona Nueva',
             'email' => 'persona.nueva@example.com',
             'avatar' => null,
+            'email_verified' => true,
         ]));
 
         $this->withUnencryptedCookies($galletas)

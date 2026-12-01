@@ -1,0 +1,125 @@
+<div class="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
+  <h2 class="text-xl font-bold text-gray-800">Borrar tu cuenta</h2>
+
+  @if (cargando) {
+    <p class="text-gray-600">Cargando tus viajes…</p>
+  } @else if (errorCarga) {
+    <p class="text-sm font-semibold text-red-600">{{ errorCarga }}</p>
+    <button
+      type="button"
+      (click)="cargarVistaPrevia()"
+      class="w-full cursor-pointer rounded bg-gray-300/60 px-6 py-2 font-semibold text-gray-700 transition-colors hover:bg-gray-300/90"
+    >
+      Reintentar
+    </button>
+  } @else {
+    <p class="text-sm text-gray-600">
+      Borrar tu cuenta elimina tu perfil, tus diarios y los viajes sin otros
+      miembros. Las ubicaciones se comparten y nunca se borran.
+    </p>
+
+    @if (decisiones.length === 0) {
+      <p class="text-sm text-gray-600">
+        No eres la última persona administradora de ningún viaje compartido,
+        así que no hay decisiones pendientes.
+      </p>
+    } @else {
+      <p class="text-sm font-semibold text-gray-700">
+        Eres la última persona administradora de estos viajes. Decide qué pasa
+        con cada uno:
+      </p>
+      @for (d of decisiones; track d.viaje.id) {
+        <section class="rounded-lg border border-gray-200 p-4">
+          <h3 class="mb-2 font-semibold text-gray-800">{{ d.viaje.name }}</h3>
+
+          <label class="mb-2 flex items-start gap-2 text-sm text-gray-700">
+            <input
+              type="radio"
+              [name]="'accion-' + d.viaje.id"
+              value="transfer"
+              [(ngModel)]="d.accion"
+            />
+            Pasar la administración a otra persona del viaje
+          </label>
+
+          @if (d.accion === 'transfer') {
+            <label
+              [for]="'sucesor-' + d.viaje.id"
+              class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500"
+            >
+              Nueva persona administradora
+            </label>
+            <select
+              [id]="'sucesor-' + d.viaje.id"
+              [(ngModel)]="d.sucesorId"
+              class="mb-2 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800"
+            >
+              <option [ngValue]="null">Elige a una persona</option>
+              @for (m of d.viaje.members; track m.id) {
+                <option [ngValue]="m.id">{{ m.name }} ({{ m.username }})</option>
+              }
+            </select>
+          }
+
+          <label class="mb-2 flex items-start gap-2 text-sm text-gray-700">
+            <input
+              type="radio"
+              [name]="'accion-' + d.viaje.id"
+              value="delete"
+              [(ngModel)]="d.accion"
+            />
+            Borrar el viaje para todas las personas
+          </label>
+
+          @if (d.accion === 'delete') {
+            <label class="flex items-start gap-2 text-sm font-semibold text-red-700">
+              <input type="checkbox" [(ngModel)]="d.confirmaBorrado" />
+              Entiendo que el viaje «{{ d.viaje.name }}» se borrará para
+              siempre, también para sus miembros.
+            </label>
+          }
+        </section>
+      }
+    }
+
+    <label
+      for="borrar-cuenta-password"
+      class="text-xs font-semibold uppercase tracking-wide text-gray-500"
+    >
+      Tu contraseña actual
+    </label>
+    <input
+      id="borrar-cuenta-password"
+      type="password"
+      name="current_password"
+      autocomplete="current-password"
+      aria-label="Tu contraseña actual"
+      [(ngModel)]="contrasenaActual"
+      class="w-full rounded bg-white/65 px-4 py-2 text-gray-800 shadow-inner outline-none transition-colors"
+    />
+
+    <label class="flex items-start gap-2 text-sm font-semibold text-gray-700">
+      <input type="checkbox" [(ngModel)]="confirmaCuenta" />
+      Entiendo que mi cuenta se borrará para siempre y no se puede deshacer.
+    </label>
+
+    <div class="flex w-full flex-col gap-2 sm:flex-row">
+      <button
+        type="button"
+        (click)="cancelar()"
+        class="w-full cursor-pointer rounded bg-gray-300/60 px-6 py-2 font-semibold text-gray-700 transition-colors hover:bg-gray-300/90"
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        (click)="confirmar()"
+        [disabled]="!puedeConfirmar()"
+        aria-label="Borrar mi cuenta definitivamente"
+        class="w-full cursor-pointer rounded bg-red-600/80 px-6 py-2 font-semibold text-white transition-colors hover:bg-red-700/90 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Borrar mi cuenta
+      </button>
+    </div>
+  }
+</div>

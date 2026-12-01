@@ -1,7 +1,12 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Response, User } from '../interfaces/response.interface';
+import {
+  AccountDeletionDecision,
+  DeletionPreviewTrip,
+  Response,
+  User,
+} from '../interfaces/response.interface';
 
 @Injectable({
   providedIn: 'root'
@@ -32,6 +37,21 @@ export class UserService {
   searchUsers(query: string, tripId: number): Observable<any> {
     return this.http.get<any>(`${this.serverUrl}/api/user/${tripId}/search`, {
       params: { query }
+    });
+  }
+
+  deletionPreview(): Observable<Response<{ trips: DeletionPreviewTrip[] }>> {
+    return this.http.get<Response<{ trips: DeletionPreviewTrip[] }>>(
+      `${this.serverUrl}/api/user/deletion-preview`
+    );
+  }
+
+  deleteAccount(
+    currentPassword: string,
+    decisions: AccountDeletionDecision[]
+  ): Observable<Response<unknown>> {
+    return this.http.delete<Response<unknown>>(`${this.serverUrl}/api/user`, {
+      body: { current_password: currentPassword, decisions },
     });
   }
 }

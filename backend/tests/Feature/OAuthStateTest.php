@@ -62,6 +62,7 @@ class OAuthStateTest extends TestCase
             'name' => 'Persona Navegador',
             'email' => $email,
             'avatar' => null,
+            'email_verified' => true,
         ]));
     }
 

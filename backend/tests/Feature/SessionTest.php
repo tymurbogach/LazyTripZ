@@ -47,6 +47,7 @@ class SessionTest extends TestCase
             'name' => 'Persona Sesion',
             'email' => 'persona.sesion@example.com',
             'avatar' => null,
+            'email_verified' => true,
         ]));
 
         return $this->withUnencryptedCookies($galletas)

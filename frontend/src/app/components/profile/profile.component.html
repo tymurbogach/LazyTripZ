@@ -91,6 +91,18 @@
                         Cambiar email
                     </button>
                 </div>
+                <div class="mt-8 border-t border-red-200 pt-6">
+                    <h4 class="text-lg font-semibold text-red-700 mb-2">Zona de peligro</h4>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Borrar tu cuenta elimina tu perfil, tus diarios y los viajes sin
+                        otros miembros. Esta acción no se puede deshacer.
+                    </p>
+                    <button (click)="borrarCuenta()"
+                        aria-label="Borrar cuenta"
+                        class="px-6 py-2 font-semibold rounded bg-red-600/80 hover:bg-red-700/90 active:bg-red-800 text-white transition-colors cursor-pointer">
+                        Borrar cuenta
+                    </button>
+                </div>
             </div>
         </div>
         }

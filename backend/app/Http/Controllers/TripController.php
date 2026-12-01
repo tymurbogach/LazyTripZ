@@ -6,6 +6,8 @@ use App\Http\Requests\StoreTripRequest;
 use App\Http\Requests\UpdateTripRequest;
 use App\Models\Trip;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class TripController extends Controller
 {
@@ -55,7 +57,17 @@ class TripController extends Controller
      */
     public function destroy(Trip $trip) {
         $this->authorize('delete', $trip);
-        $trip->delete();
+        // Los ficheros del diario se recogen antes y se borran del disco
+        // solo después de confirmar la transacción.
+        $images = $trip->diaries()->whereNotNull('image_path')->pluck('image_path')->all();
+        DB::transaction(function () use ($trip) {
+            $trip->delete();
+        });
+        foreach ($images as $path) {
+            if ($path) {
+                Storage::disk('public')->delete($path);
+            }
+        }
         return $this->sendResponse(true, 'Trip successfully deleted',$trip);
     }
 }

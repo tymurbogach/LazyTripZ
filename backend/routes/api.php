@@ -38,6 +38,8 @@ Route::middleware('auth:api')->group(function () {
         Route::post('/password', 'setPassword');
         Route::get('', 'show');
         Route::put('', 'update');
+        Route::delete('', 'destroy')->middleware('throttle:10,1');
+        Route::get('/deletion-preview', 'deletionPreview');
         Route::post('/avatar', 'updateAvatar');
         Route::get('/{trip}/search', 'searchUsers')->middleware('trip.permission:member');
     });

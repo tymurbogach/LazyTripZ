@@ -114,6 +114,30 @@ export interface ApiError {
   error?: { message?: string };
 }
 
+/** Miembro minimizado para decidir el borrado de la cuenta. */
+export interface DeletionPreviewMember {
+  id: number;
+  name: string;
+  username: string;
+  avatar_url?: string | null;
+  permission: string;
+}
+
+/** Viaje donde el usuario es el último admin con más miembros. */
+export interface DeletionPreviewTrip {
+  id: number;
+  name: string;
+  members: DeletionPreviewMember[];
+}
+
+/** Decisión por viaje para DELETE /api/user. */
+export interface AccountDeletionDecision {
+  trip_id: number;
+  action: 'transfer' | 'delete';
+  new_admin_user_id?: number;
+  confirm?: boolean;
+}
+
 export interface WeatherForecastDay {
   forecast: string;
   min_temperature: number;
