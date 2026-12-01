@@ -58,6 +58,9 @@ requiere claves de firma reales y falla con `Invalid key supplied`.
 
 El resto (`ExampleTest.php`) es scaffolding por defecto.
 
+Los tests necesitan las claves de Passport generadas (`php artisan passport:keys`);
+en CI se generan con `--force` antes de `php artisan test`.
+
 ## Docker
 
 El stack está en `../docker/`: `php:8.3-fpm` para el backend, nginx como proxy inverso,

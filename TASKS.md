@@ -138,7 +138,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F10 | Despliegue reproducible | F02 | Completada |
 | F15 | Borrado de cuenta | F18, F19 | Completada |
 | F17 | Formato Pint del backend | F15 | Completada |
-| F16 | CI: tests frontend, auditorías, Pint, Node LTS, arm64 | F17 | Pendiente (10.º) |
+| F16 | CI: tests frontend, auditorías, Pint, Node LTS, arm64 | F17 | Completada |
 | F12 | Documentación veraz e higiene | todas | Pendiente (11.º) |
 
 El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
@@ -421,7 +421,19 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
   Si no hay autorización de push: `actionlint` limpio, cada comando del workflow ejecutado en local con exit 0, `composer audit`
   y `npm audit` fallan en una copia desechable con una versión vulnerable fijada, y el build arm64 local termina bien.
   En ese caso la ejecución real en GitHub queda como comprobación de entrega pendiente.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-12-01). Workflow con los 5 controles (backend: test + `pint --test` + `composer audit`;
+  frontend con Node 24: build + `ng test` headless + `npm audit`); job docker con
+  `if: push && ref == refs/heads/main`, QEMU + buildx, `platforms: linux/arm64`, `push: false`.
+  `frontend/Dockerfile` y `frontend/mise.toml` en Node 24; build + 46/46 verificados con Node 24.18.0 sin tocar el lockfile.
+  `.git-blame-ignore-revs` con `cefff1c` + comentario; `backend/AGENTS.md` documenta `passport:keys` (CI ya lo corría con `--force`).
+- Gate orquestador (`/tmp/opencode/taskflow/lazytripz/F16-gate/`): pint 0, `composer audit` 0, 139/139 (537 aserciones),
+  `npm audit` 0, `ng build` OK, `ng test` 46/46, `actionlint` limpio, `buildx linux/arm64` backend y frontend exit 0.
+  Pruebas desechables en /tmp: `npm audit` exit 1 con `glob-parent@5.1.1`, `composer audit` exit 1 con `symfony/http-kernel:5.4.0`.
+- Revisión (OpenCode `revision`, misma familia que el escritor: límite conocido): `VERDICT: OK` (5 controles, docker gated
+  a main, `passport:keys` antes de tests, Node 24 consistente; deuda aceptada: `frontend/AGENTS.md:83` aún dice node:20 → F12).
+- Pendiente de entrega: ejecución real del workflow en GitHub (push de `ci/f16-*` autorizado en debate v3; este `run all`
+  no hizo push a `main`, así que sigue pendiente).
+- Commit: `F16: CI con auditorias, Pint, Node 24 y build arm64 en main`.
 
 ### F12: Documentación veraz e higiene
 
@@ -468,6 +480,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F14 | Wizard con rollback y avisos en español, recomendaciones tras destinos, sin `toPromise` ni fugas RxJS, menores de accesibilidad | 115/115 + 43/43 + `check-headers.sh` + API y render a 390/1400 px; revisión `VERDICT: OK` (OpenCode) | `F14: rollback del wizard en espanol y limpieza de RxJS` |
 | F15 | Borrado con re-autenticación, decisiones por viaje en transacción, ficheros tras commit, alta Google verificada; endurecimiento de `delete` fuera de `pending` con test | 139/139 + 46/46 + `check-headers.sh` + recorrido API de los cuatro caminos en :8081; revisión OK → reparación → OK (OpenCode, pase Claude pendiente antes de producción) | `F15: borrado de cuenta con decisiones por viaje` |
 | F17 | Pint sobre 73 PHP del backend, sin conducta cambiada (imports muertos verificados); suite idéntica 139/139 | `pint --test` limpio + 139/139 + `ng build` + 46/46; revisión `VERDICT: OK` (OpenCode) | `F17: aplica formato Pint al backend` |
+| F16 | CI con 5 controles, Node 24 en CI/Docker/mise, docker arm64 solo en main, blame-ignore con F17, passport:keys documentado | Local: 139/139 + 46/46 + auditorías 0 + actionlint + arm64 x2 + pruebas de fallo en /tmp; revisión `VERDICT: OK` (OpenCode); GitHub real pendiente | `F16: CI con auditorias, Pint, Node 24 y build arm64 en main` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -475,5 +488,5 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- En pausa a petición del usuario tras F13 (2026-11-30); F14 completada el 2026-12-01, F15 completada el 2026-12-01, F17 completada el 2026-12-01. Siguiente fase: F16. Después F12, y al final el gate de entrega completo.
+- En pausa a petición del usuario tras F13 (2026-11-30); F14, F15, F17 y F16 completadas el 2026-12-01. Siguiente fase: F12. Después el gate de entrega completo.
 - Esfuerzo recomendado: high.
