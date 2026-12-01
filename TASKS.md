@@ -17,8 +17,12 @@ El estado de partida del 2026-11-22 (`bef1bba`) queda en Git (`d4bbed9`); F02-F1
 - Gate de entrega en `2e3b707`: `php artisan test` 58/58 (177 aserciones), `ng build` OK (aviso de presupuesto preexistente),
   `ng test` 15/15, `npm audit --omit=dev --audit-level=high` 0, `docker build` backend y frontend OK.
   **`composer audit` en rojo**: 5 avisos de Symfony publicados el 2026-11-25 (http-kernel, mailer, routing), deriva posterior a F02.
-- Producción (`https://lazytripz.nastymur.com`, Pi): sigue en `bef1bba` con el compose de homelab, que publica el contenedor
-  `lazytripz-frontend` (`frontend/docker-nginx.conf`) en :8082 tras Cloudflare. El nginx de `docker/nginx/` solo existe en el stack de ejemplo.
+- Producción (`https://lazytripz.nastymur.com`, Pi): desplegada el 2026-12-01 sobre `552f2d1` (todo `main`,
+  verificado en vivo: migraciones sin pendientes, 4 contenedores sanos, `POST /api/trips` sin token 401 en :8082 y en
+  `https`, CSP + `cache-control: no-cache` en `/index.html` con `Last-Modified` del día). El compose de homelab publica
+  el contenedor `lazytripz-frontend` (`frontend/docker-nginx.conf`) en :8082 tras Cloudflare. El aviso del script de
+  despliegue sobre `GET /api/trips` (405) es el falso positivo conocido: la ruta solo existe como POST y el guard
+  responde 401. El nginx de `docker/nginx/` solo existe en el stack de ejemplo.
 - `2e3b707` (commit del autor fuera de Taskflow, sin gate ni revisión) adelanta parte de F11 solo en el stack de ejemplo.
 
 Auditoría de F02-F10 (`VERDICT: BLOCKED`), hallazgos verificados que pasan a fases de reparación:
@@ -527,4 +531,9 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 - Pase Claude Sonnet-alto a F15 (2026-12-01, otra familia): `VERDICT: OK` con mutaciones ejecutadas en copias /tmp;
   límite de revisor pendiente levantado. Deuda no bloqueante: tests de rollback para los `destroy`
   (sondeo `User::deleting` propuesto), carrera de doble borrado sin `lockForUpdate`, `Storage::delete` sin `try/catch`.
-- Esfuerzo recomendado: none. Push a `origin/main` (7 commits por delante) a la espera del visto bueno del usuario.
+- Esfuerzo recomendado: none. Push a `origin/main` hecho el 2026-12-01 (`ab4fdae..552f2d1`, en sync).
+- Despliegue en producción (2026-12-01, autorizado por el usuario): `deploy lazytripz` en la Pi EXIT 0
+  (código en `552f2d1`, migraciones sin pendientes, storage enlazado, health OK); verificado en vivo:
+  4 contenedores sanos, `POST /api/trips` sin token 401 en :8082 y en `https`, CSP + no-cache + `Last-Modified`
+  del día en producción. Pendiente del usuario (viene de F01/F11): revisar la consola del navegador en producción,
+  probar una generación real de IA y acotar `set_real_ip_from` al túnel en homelab.
