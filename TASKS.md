@@ -393,8 +393,15 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
   de la reparación (miembro raso + `delete` → 422, viaje intacto) y render 390/1400 px.
 - Revisión (OpenCode `revision`, misma familia que el escritor: límite conocido): `VERDICT: OK` + 1 mayor de endurecimiento
   (`delete` aceptado fuera de `pending`, que saltaba la `TripPolicy`), reparado con test nuevo y segunda revisión `VERDICT: OK`.
-  Límite pendiente: F15 pedía revisor Claude (otra familia); no disponible en esta sesión. Se recomienda un pase Claude antes
-  del redespliegue en producción. Menores a F12: fichero borrado dentro de la transacción en `DiaryController::destroy` y
+- Pase Claude (otra familia, Sonnet en alto vía CLI, 2026-12-01, informe en
+  `/tmp/opencode/taskflow/lazytripz/F15-claude-review/report.md`): `VERDICT: OK`. Mutaciones ejecutadas en copias
+  desechables bajo `/tmp` (repo intacto): quitar `distinct` cazada (422→200 detectado), `delete` fuera de `pending`
+  cazada, borrado-antes-de-commit cazado solo en `DiaryController::update` previo a `save()`; hueco de **cobertura**
+  (no de código) en rollback de los `destroy` — propone test de sondeo (`User::deleting` falla, fila y avatar sobreviven;
+  pasa en baseline y caza la variante que borra antes de las filas). No bloqueantes: carrera de doble borrado de co-admins
+  (`soleAdminTrips` sin `lockForUpdate`), `Storage::delete` sin `try/catch` tras commit (500 con cuenta ya borrada),
+  `oauth_auth_codes`/`oauth_device_codes` sin limpiar (flujos no usados), avatar Google huérfano si falla el create
+  (preexistente), `TripController::destroy` recoge rutas fuera de la transacción. Límite de revisor de otra familia levantado. Menores a F12: fichero borrado dentro de la transacción en `DiaryController::destroy` y
   `UserController::updateAvatar`, doble escritura en el alta Google, `distinct` en decisiones, cobertura del rollback tras
   `store()` en diary update.
 
@@ -496,7 +503,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F20 | Clima con cupo compartido, sin duplicados y con fallos visibles; viajes lejanos sin error; URL de OpenWeather compatible; límites de arrays y mascotas; tests de F08 | 114/114 + 26/26; revisión `BLOCKED` (500 en PUT y ruta sin límite) → reparación → `VERDICT: OK` | `F20: limita y hace visible el clima y cubre los fixes de IA` |
 | F13 | Controles con nombre accesible, diálogos reales, `es-ES` y validación en español, login sin consultas de disponibilidad, `index.html` sin caché | 115/115 + 42/42 + `check-headers.sh` + navegador a 390/1400 px; revisión `BLOCKED` → reparación → arreglo de gate → `VERDICT: OK` (OpenCode) | `F13: accesibilidad real, textos en espanol y despliegues sin cache vieja` |
 | F14 | Wizard con rollback y avisos en español, recomendaciones tras destinos, sin `toPromise` ni fugas RxJS, menores de accesibilidad | 115/115 + 43/43 + `check-headers.sh` + API y render a 390/1400 px; revisión `VERDICT: OK` (OpenCode) | `F14: rollback del wizard en espanol y limpieza de RxJS` |
-| F15 | Borrado con re-autenticación, decisiones por viaje en transacción, ficheros tras commit, alta Google verificada; endurecimiento de `delete` fuera de `pending` con test | 139/139 + 46/46 + `check-headers.sh` + recorrido API de los cuatro caminos en :8081; revisión OK → reparación → OK (OpenCode, pase Claude pendiente antes de producción) | `F15: borrado de cuenta con decisiones por viaje` |
+| F15 | Borrado con re-autenticación, decisiones por viaje en transacción, ficheros tras commit, alta Google verificada; endurecimiento de `delete` fuera de `pending` con test | 139/139 + 46/46 + `check-headers.sh` + recorrido API de los cuatro caminos en :8081; revisión OK → reparación → OK (OpenCode); pase Claude Sonnet-alto `VERDICT: OK` con mutaciones ejecutadas | `F15: borrado de cuenta con decisiones por viaje` |
 | F17 | Pint sobre 73 PHP del backend, sin conducta cambiada (imports muertos verificados); suite idéntica 139/139 | `pint --test` limpio + 139/139 + `ng build` + 46/46; revisión `VERDICT: OK` (OpenCode) | `F17: aplica formato Pint al backend` |
 | F16 | CI con 5 controles, Node 24 en CI/Docker/mise, docker arm64 solo en main, blame-ignore con F17, passport:keys documentado | Local: 139/139 + 46/46 + auditorías 0 + actionlint + arm64 x2 + pruebas de fallo en /tmp; GitHub real: verde en `ci/f16-verify` y rojo de `npm audit` con `glob-parent@5.1.1`; revisión `VERDICT: OK` (OpenCode) | `F16: CI con auditorias, Pint, Node 24 y build arm64 en main` |
 | F12 | Docs reescritas y veraces (23 categorías, versiones de lockfiles, tests honestos), higiene m12, remanentes F13/F15/F20, 4 plantillas a truthiness | 143/143 + 46/46 + auditorías 0 + build + shellcheck + grep aceptación limpio; revisión `VERDICT: OK` (OpenCode) | `F12: documentacion veraz e higiene final` |
@@ -517,5 +524,7 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
   conectado; cubierto por specs 46/46 y humo API).
 - Instalación local verificada: stack de ejemplo redesplegado en :8081 con las imágenes finales (era la baseline:
   stack previo con imágenes anteriores; el redespliegue era el objeto del gate).
-- Esfuerzo recomendado: none. Push a `origin/main` (6 commits por delante) a la espera del visto bueno del usuario.
-- Esfuerzo recomendado: high.
+- Pase Claude Sonnet-alto a F15 (2026-12-01, otra familia): `VERDICT: OK` con mutaciones ejecutadas en copias /tmp;
+  límite de revisor pendiente levantado. Deuda no bloqueante: tests de rollback para los `destroy`
+  (sondeo `User::deleting` propuesto), carrera de doble borrado sin `lockForUpdate`, `Storage::delete` sin `try/catch`.
+- Esfuerzo recomendado: none. Push a `origin/main` (7 commits por delante) a la espera del visto bueno del usuario.
