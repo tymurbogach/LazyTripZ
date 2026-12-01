@@ -6,6 +6,7 @@ use App\Models\Location;
 use App\Models\Trip;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class ActivityController extends Controller
 {
@@ -121,14 +122,16 @@ class ActivityController extends Controller
         $this->trimTimeOfDay($request);
 
         try {
-            $params = $request->validate([
+            // stopOnFirstFailure: si el array ya falla, no se lanzan las
+            // consultas `exists` por elemento.
+            $params = Validator::make($request->all(), [
                 'activities' => 'required|array',
                 'activities.*.id' => 'required|integer|exists:activities,id',
                 'activities.*.description' => 'required|string|max:200',
                 'activities.*.day' => 'required|date',
                 'activities.*.time_of_day' => 'nullable|in:morning,afternoon,evening',
                 'activities.*.locality' => 'required|string|max:64',
-            ]);
+            ])->stopOnFirstFailure()->validate();
         } catch (\Exception $e) {
             return $this->sendResponse(false, 'Validation error', $e->getMessage(), 422);
         }
@@ -159,10 +162,12 @@ class ActivityController extends Controller
     public function removeActivitiesFromTrip(Request $request, Trip $trip)
     {
         try {
-            $params = $request->validate([
+            // stopOnFirstFailure: si el array ya falla, no se lanzan las
+            // consultas `exists` por elemento.
+            $params = Validator::make($request->all(), [
                 'activities' => 'required|array',
                 'activities.*.id' => 'required|exists:activities,id',
-            ]);
+            ])->stopOnFirstFailure()->validate();
         } catch (\Exception $e) {
             return $this->sendResponse(false, 'Validation error', $e->getMessage(), 422);
         }

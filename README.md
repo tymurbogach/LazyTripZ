@@ -17,7 +17,7 @@ Laravel 13 API  ·  Angular 21 SPA  ·  MariaDB  ·  Passport OAuth2  ·  Google
 | Feature | Detail |
 |---|---|
 | **Multi-destination trips** | Each destination has its own date range; activities are validated against it |
-| **AI recommendations** | 19 categories, generated per trip and per pet by Gemini |
+| **AI recommendations** | 23 categories, generated per trip and per pet by Gemini |
 | **Pet-aware planning** | Pet-friendly lodging, vets, local regulations, transport — per animal |
 | **Weather forecast** | OpenWeatherMap, per destination and date |
 | **Shared trips** | Invite users with `admin` or `user` roles |
@@ -25,6 +25,9 @@ Laravel 13 API  ·  Angular 21 SPA  ·  MariaDB  ·  Passport OAuth2  ·  Google
 | **Auth** | Email/password or Google OAuth, Bearer tokens via Passport |
 
 City search uses **Nominatim** (OpenStreetMap) — no billing account required.
+
+There is no hosted demo: the whole stack runs locally with three commands
+(see Quick start below) or with one command via Docker.
 
 ---
 
@@ -54,7 +57,7 @@ POST /api/trip/{id}/recommendations
                         └─► recommendations table
 ```
 
-Each of the 19 recommendation types stores its own `prompt_template` in the database, so
+Each of the 23 recommendation types stores its own `prompt_template` in the database, so
 prompts are tunable without touching code. Gemini is called over plain HTTP with a
 `responseSchema`, which forces structurally valid JSON back — no SDK, no output parsing
 guesswork.
@@ -72,9 +75,9 @@ belongs to the trip via the `trip_user` pivot and, where required, holds the `ad
 
 ## Quick start
 
-**Prerequisites:** PHP 8.2+, Composer, Node 20+, MariaDB.
+**Prerequisites:** PHP 8.3+, Composer, Node 24+, MariaDB.
 
-PHP extensions: `xml mysql mbstring curl zip bcmath tokenizer`
+PHP extensions: `xml mysql mbstring curl zip bcmath tokenizer` (`composer.json` requires `"php": "^8.3"`)
 
 ### 1. Database
 
@@ -154,14 +157,19 @@ the snippets).
 ## Tests
 
 ```bash
-cd backend && php artisan test
+cd backend && php artisan test      # 143 tests, 554 assertions (SQLite in memory)
+cd frontend && npx ng test --watch=false --browsers=ChromeHeadless   # 46 specs
 ```
 
-Tests run against in-memory SQLite — no database setup needed.
+No database setup needed for the backend suite (in-memory SQLite; `APP_LOCALE=es` is
+pinned in `phpunit.xml` so results don't depend on your local `.env`).
 
-Coverage is **partial and honest about it**: `TripAuthorizationTest` locks down object-level
-authorization (the security-critical part). The rest of the suite is still the default
-scaffolding; there is no broad unit/feature coverage yet.
+Coverage is **partial and honest about it**: the backend suite locks down object-level
+authorization (`TripAuthorizationTest`), account/credential security, weather/quotas,
+diary validation and files, OAuth/session and full account deletion — but there is no
+broad unit coverage of every model. The frontend specs (13 files) cover the auth guard,
+the HTTP interceptor, accessibility names, the wizard rollback, dialogs and the privacy
+copy. In short: the security-critical paths are tested; the rest is still growing.
 
 ---
 
@@ -176,6 +184,11 @@ scaffolding; there is no broad unit/feature coverage yet.
 | Queue | Laravel Queue, `database` driver | No Redis needed for a single-host deployment |
 | Geocoding | Nominatim (OSM) | Free, no billing account |
 | Weather | OpenWeatherMap | Free tier, 1000 calls/day |
+
+Exact versions verified against the lockfiles (2026-12-01): Laravel 13.43 +
+Passport 13.12 + Socialite 5.33 (PHP `^8.3`), Angular 21.2 + Material 21.2
+(TypeScript 5.9), MariaDB 11, Node 24 for the frontend build, Gemini model
+`gemini-2.5-flash` by default.
 
 ---
 

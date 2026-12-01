@@ -139,7 +139,7 @@ cd frontend && npx ng serve --proxy-config <copia de proxy.conf.json apuntando a
 | F15 | Borrado de cuenta | F18, F19 | Completada |
 | F17 | Formato Pint del backend | F15 | Completada |
 | F16 | CI: tests frontend, auditorías, Pint, Node LTS, arm64 | F17 | Completada |
-| F12 | Documentación veraz e higiene | todas | Pendiente (11.º) |
+| F12 | Documentación veraz e higiene | todas | Completada |
 
 El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 
@@ -459,7 +459,21 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 - Aceptación: `grep -rE "viewer|19 categor|19 categories|Laravel 11|NgRx|php8.3-fpm|hoy están en ROJO|WeatherSyncService"` sin
   resultados fuera de Git y de `TASKS.md`; `git ls-files` no lista los ficheros borrados; cada versión citada coincide con
   `composer.json`, `composer.lock`, `package.json`; suite, build y specs verdes.
-- Estado: Pendiente.
+- Estado: **Completada** (2026-12-01). Borrados con `git rm`: `backend/yes`, `backend/.rnd`, `backend/DOCUMENTACION.md`,
+  `docs/superpowers/`, colección Postman v8 (v9 vigente conservada), 2 FormRequests sin uso. README×2 y PROYECTO
+  reescritos (23 categorías 11+12, `admin|user`, versiones exactas contrastadas, tests sin exagerar: 143 backend + 46 specs).
+  `AGENTS.md` raíz + backend + frontend corregidos (proxy `/auth/google`, `php ^8.3`, Apache, Node 24).
+  Herencias: `APP_LOCALE=es` en `phpunit.xml`; test `max:23` con 24 tipos distintos; 2 tests nuevos (refresco solo
+  pendiente, PUT lejano); `stopOnFirstFailure()` en 6 validadores; borrado de ficheros tras commit en
+  `DiaryController::destroy` y `updateAvatar`; `email_verified_at` en el alta Google; `distinct` en decisiones + test;
+  test de rollback del diario. Higiene m12 completa; `sanctum` conservado (quitarlo sería cambio de dependencias).
+  Reparación acotada: 4 plantillas con `localhost:8000/storage` simplificadas a truthiness.
+- Gate orquestador (`/tmp/opencode/taskflow/lazytripz/F12-gate/`): 143/143 (554 aserciones), `pint --test` 0,
+  `composer audit` 0, `npm audit` 0, `ng build` OK, `ng test` 46/46, `shellcheck` limpio, grep de aceptación limpio
+  fuera de terceros, `git ls-files` sin los borrados, versiones 1:1 con lockfiles, 13 ficheros de specs.
+- Revisión (OpenCode `revision`, misma familia que el escritor: límite conocido): `VERDICT: OK` (docs contrastadas
+  contra lockfiles/Dockerfiles/seeder/migraciones; conducta solo la listada; tests nuevos conductuales; deuda honesta).
+- Commit: `F12: documentacion veraz e higiene final`.
 
 ## 8. Fases completadas
 
@@ -485,6 +499,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F15 | Borrado con re-autenticación, decisiones por viaje en transacción, ficheros tras commit, alta Google verificada; endurecimiento de `delete` fuera de `pending` con test | 139/139 + 46/46 + `check-headers.sh` + recorrido API de los cuatro caminos en :8081; revisión OK → reparación → OK (OpenCode, pase Claude pendiente antes de producción) | `F15: borrado de cuenta con decisiones por viaje` |
 | F17 | Pint sobre 73 PHP del backend, sin conducta cambiada (imports muertos verificados); suite idéntica 139/139 | `pint --test` limpio + 139/139 + `ng build` + 46/46; revisión `VERDICT: OK` (OpenCode) | `F17: aplica formato Pint al backend` |
 | F16 | CI con 5 controles, Node 24 en CI/Docker/mise, docker arm64 solo en main, blame-ignore con F17, passport:keys documentado | Local: 139/139 + 46/46 + auditorías 0 + actionlint + arm64 x2 + pruebas de fallo en /tmp; GitHub real: verde en `ci/f16-verify` y rojo de `npm audit` con `glob-parent@5.1.1`; revisión `VERDICT: OK` (OpenCode) | `F16: CI con auditorias, Pint, Node 24 y build arm64 en main` |
+| F12 | Docs reescritas y veraces (23 categorías, versiones de lockfiles, tests honestos), higiene m12, remanentes F13/F15/F20, 4 plantillas a truthiness | 143/143 + 46/46 + auditorías 0 + build + shellcheck + grep aceptación limpio; revisión `VERDICT: OK` (OpenCode) | `F12: documentacion veraz e higiene final` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
@@ -492,5 +507,7 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 ## 9. Siguiente acción recomendada
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
-- En pausa a petición del usuario tras F13 (2026-11-30); F14, F15, F17 y F16 completadas el 2026-12-01. Siguiente fase: F12. Después el gate de entrega completo.
+- `run all` autorizado el 2026-11-30; F14, F15, F17, F16 y F12 completadas el 2026-12-01. Todas las fases del plan
+  están completadas. Siguiente: gate de entrega completo (§5) y cierre.
+- Esfuerzo recomendado: low (solo verificación).
 - Esfuerzo recomendado: high.

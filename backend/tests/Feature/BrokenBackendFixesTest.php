@@ -18,9 +18,8 @@ use Tests\TestCase;
 /**
  * Funciones rotas del backend (F05).
  *
- * Fija el comportamiento esperado antes de la implementación: hoy estos
- * tests están en ROJO contra el código actual y deben pasar en verde
- * cuando se apliquen los cambios de F05.
+ * Fija el comportamiento esperado de F05: hoy estos tests pasan en verde
+ * con los cambios aplicados.
  */
 class BrokenBackendFixesTest extends TestCase
 {

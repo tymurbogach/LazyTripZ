@@ -313,11 +313,17 @@ class WeatherAndQuotaTest extends TestCase
         Bus::fake();
         $user = User::factory()->create();
         $trip = $this->tripOwnedBy($user);
-        $type = $this->makeType('tipo_limite_23');
+
+        // 24 tipos DISTINTOS: con copias del mismo tipo el 422 llegaría por
+        // `distinct` y este test no cubriría el `max:23`. Así solo el tope
+        // puede rechazar la petición.
+        $names = [];
+        for ($i = 0; $i < 24; $i++) {
+            $names[] = ['name' => $this->makeType('tipo_limite_23_'.$i)->name];
+        }
+        $big = ['recommendations_types' => $names];
 
         Passport::actingAs($user);
-
-        $big = ['recommendations_types' => array_fill(0, 24, ['name' => $type->name])];
 
         $this->postJson("/api/trip/{$trip->id}/recommendations", $big)->assertUnprocessable();
         Pet::factory()->create(['trip_id' => $trip->id]);
@@ -428,6 +434,55 @@ class WeatherAndQuotaTest extends TestCase
             'message',
             fn ($message) => is_string($message) && str_contains($message, '5 días')
         );
+    }
+
+    public function test_refresco_solo_pendiente_responde_200_sin_mover_marcador(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->tripOwnedBy($user);
+        $location = Location::factory()->create(['locality' => 'LocalidadPendiente']);
+        $locationTrip = LocationTrip::create([
+            'trip_id' => $trip->id,
+            'location_id' => $location->id,
+            'start_date' => now()->addDays(10)->toDateString(),
+            'end_date' => now()->addDays(12)->toDateString(),
+        ]);
+        // El pronóstico solo trae mañana: no cubre las fechas del viaje.
+        $this->fakeWeatherOk();
+
+        Passport::actingAs($user);
+
+        $response = $this->postJson("/api/trip/{$trip->id}/weather_forecasts/refresh");
+
+        // Pendiente no es fallo: 200 con `failed` vacío y el marcador quieto.
+        $response->assertOk();
+        $response->assertJson(['success' => true]);
+        $response->assertJsonPath('data.failed', []);
+        $this->assertNull($trip->refresh()->last_weather_sync_at);
+        $this->assertSame(0, $locationTrip->refresh()->weatherForecasts()->count());
+    }
+
+    public function test_put_con_fechas_lejanas_guarda_fechas_y_failed_vacio(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->tripOwnedBy($user);
+        $locationTrip = $this->attachLocation($trip, 'LocalidadPutLejana');
+        // El pronóstico solo trae mañana: no cubre las fechas lejanas.
+        $this->fakeWeatherOk();
+
+        Passport::actingAs($user);
+
+        $response = $this->putJson("/api/trip/{$trip->id}/locations", ['locations' => [[
+            'locality' => 'LocalidadPutLejana',
+            'start_date' => now()->addDays(10)->toDateString(),
+            'end_date' => now()->addDays(12)->toDateString(),
+        ]]]);
+
+        // Las fechas siempre se guardan: 200 aunque el clima aún no cubra.
+        $response->assertOk();
+        $response->assertJson(['success' => true]);
+        $response->assertJsonPath('data.failed', []);
+        $this->assertSame(now()->addDays(10)->toDateString(), $locationTrip->refresh()->start_date);
     }
 
     public function test_error_de_la_api_del_clima_responde_502(): void

@@ -135,8 +135,8 @@ class WeatherForecastService
     }
 
     /**
-     * Equivalente a getWeatherForecastFromApi con la forma que usaba
-     * WeatherSyncService (ahora unificado aquí).
+     * Equivalente al método anterior de sincronización por servicio separado
+     * (ahora unificado aquí).
      */
     public function fetchForecast(Location $location, string $startDate, string $endDate): array
     {
@@ -177,9 +177,8 @@ class WeatherForecastService
     }
 
     /**
-     * Equivalente a syncWeatherForecastToLocationTrip con la forma que usaba
-     * WeatherSyncService (ahora unificado aquí). Delega la persistencia para
-     * no duplicar el bucle delete+create.
+     * Equivalente a syncWeatherForecastToLocationTrip con la firma anterior.
+     * Delega la persistencia para no duplicar el bucle delete+create.
      */
     public function syncToLocationTrip(LocationTrip $locationTrip, $weatherData): array
     {

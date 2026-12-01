@@ -4,7 +4,7 @@
             @for (suggestion of userSuggestions; track $index) {
                 <li class="flex px-4 py-1 items-center justify-between bg-gray-700 border-t border-gray-600 text-white">
                     <div class="flex items-center gap-4">
-                        @if (suggestion.avatar_url && suggestion.avatar_url !== null && suggestion.avatar_url !== undefined && suggestion.avatar_url !== 'http://localhost:8000/storage') {
+                        @if (suggestion.avatar_url) {
                             <div @fadeInOut class="w-6 h-6 rounded-full items-center justify-center border border-white border-opacity-30 overflow-hidden flex">
                                 <img 
                                     [src]="suggestion.avatar_url" 

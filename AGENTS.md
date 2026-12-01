@@ -26,7 +26,7 @@ cd frontend && npm install --legacy-peer-deps
 cd frontend && npx ng serve            # http://localhost:4200
 ```
 
-`ng serve` usa `frontend/proxy.conf.json` para redirigir `/api`, `/auth` y `/storage` al
+`ng serve` usa `frontend/proxy.conf.json` para redirigir `/api`, `/auth/google` y `/storage` al
 backend en `:8000`. Los servicios Angular usan rutas relativas (`serverUrl = ''`), así que
 **sin el proxy la SPA no habla con la API**.
 
@@ -107,7 +107,8 @@ Trip → Activity           (has-many, ligada a Location)
 RecommendationType → Recommendation (has-many, con prompt_template para la IA)
 ```
 
-Los valores de `permission` son **`admin`** y **`user`** (no `viewer`).
+Los valores de `permission` son **`admin`** y **`user`** (no existe un tercer rol
+de solo lectura).
 
 ## Autenticación y autorización
 
@@ -166,10 +167,14 @@ si llega el id crudo, porque no todos los controllers tipan el parámetro.
 
 Repositorio **público**, usado como pieza de portfolio. Cualquier cambio debe aguantar
 escrutinio técnico externo y la documentación no puede afirmar nada falso — contrastar
-versiones contra `composer.json` / `package.json` antes de escribirlas.
+versiones contra `composer.json` / `composer.lock` / `package.json` antes de escribirlas.
 
-Cobertura de tests: solo `TripAuthorizationTest` es real. El resto es scaffolding.
-No presumir de tests en documentación pública.
+Cobertura de tests (verificada en local): suite backend con 143 tests (554 aserciones)
+sobre SQLite en memoria — autorización a nivel de objeto (`TripAuthorizationTest`), seguridad de cuentas
+y credenciales, clima/cuotas de IA, diario, OAuth/sesión y borrado de cuenta; 13 ficheros
+de specs Angular (`ng test`, headless) para guard, interceptor, accesibilidad, rollback
+del wizard, diálogos y copia de privacidad. No hay cobertura amplia de todos los modelos:
+no presumir de tests en documentación pública más allá de lo que corre en verde.
 
 ## Archivos a ignorar
 
@@ -179,7 +184,7 @@ No presumir de tests en documentación pública.
 
 ## Extensiones PHP requeridas
 
-`composer.json` declara `"php": "^8.2"`. Con PHP 8.3:
+`composer.json` declara `"php": "^8.3"`. Con PHP 8.3:
 
 ```
 php8.3-xml php8.3-mysql php8.3-mbstring php8.3-curl php8.3-zip php8.3-bcmath php8.3-tokenizer

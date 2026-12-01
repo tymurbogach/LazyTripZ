@@ -18,9 +18,8 @@ use Tests\TestCase;
 /**
  * Toma de cuenta y límites de intentos (F04).
  *
- * Fija el comportamiento esperado antes de la implementación: hoy estos
- * tests están en ROJO contra el código actual (salvo los que ya se cumplan)
- * y deben pasar en verde cuando se apliquen los cambios de F04.
+ * Fija el comportamiento esperado de F04: hoy estos tests pasan en verde
+ * con los cambios aplicados.
  *
  * Límite fijado para la generación (criterio 5): 5 peticiones por minuto y
  * usuario, compartido entre la generación general, la de mascotas, las dos

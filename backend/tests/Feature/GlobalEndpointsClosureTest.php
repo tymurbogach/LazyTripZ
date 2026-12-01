@@ -17,10 +17,8 @@ use Tests\TestCase;
  * Los recursos de un viaje solo deben exponerse bajo `/api/trip/{trip}/...`
  * con `trip.permission`. Las rutas globales (`apiResource` sin middleware de
  * pertenencia) permitían a cualquier usuario autenticado listar, crear o
- * borrar datos de viajes ajenos. Estos tests fijan el cierre esperado.
- *
- * Se escriben ANTES de la implementación: hoy están en ROJO contra el código
- * actual y deben pasar en verde cuando se cierren las rutas.
+ * borrar datos de viajes ajenos. Estos tests fijan el cierre esperado y hoy
+ * pasan en verde contra las rutas protegidas.
  */
 class GlobalEndpointsClosureTest extends TestCase
 {

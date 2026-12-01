@@ -12,7 +12,7 @@
                     (click)="permission ? selectUser(user) : null"
                 >
                     <div>
-                        @if (user.avatar_url && user.avatar_url !== null && user.avatar_url !== undefined && user.avatar_url !== 'http://localhost:8000/storage') {
+                        @if (user.avatar_url) {
                             <span @fadeInOut class="w-8 h-8 flex items-center pointer-events-none">
                                 <img [src]="user.avatar_url" alt="Foto de {{ user.name }}" class="rounded-full">
                             </span>

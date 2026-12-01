@@ -194,14 +194,7 @@ class DiaryController extends Controller
             // Eliminar la entrada del diario
             $diary->delete();
 
-            // Si existía una imagen, eliminarla del almacenamiento
-            if ($imagePath && Storage::disk('public')->exists($imagePath)) {
-                Storage::disk('public')->delete($imagePath);
-            }
-
             DB::commit();
-
-            return $this->sendResponse(true, 'Entrada del diario eliminada con éxito');
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -212,5 +205,14 @@ class DiaryController extends Controller
                 500
             );
         }
+
+        // Solo tras confirmar: el fichero ya no lo referencia ninguna fila.
+        // Si se borrara dentro de la transacción, un rollback dejaría una
+        // fila que apunta a un fichero inexistente.
+        if ($imagePath && Storage::disk('public')->exists($imagePath)) {
+            Storage::disk('public')->delete($imagePath);
+        }
+
+        return $this->sendResponse(true, 'Entrada del diario eliminada con éxito');
     }
 }

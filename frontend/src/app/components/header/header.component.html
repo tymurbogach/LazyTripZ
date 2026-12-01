@@ -39,7 +39,7 @@
                         <div class="absolute inset-0 bg-emerald-600/80 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                             <span class="text-white text-sm font-medium">Ver Perfil</span>
                         </div>
-                        @if (userData?.avatar_url && userData?.avatar_url !== null && userData?.avatar_url !== undefined && userData?.avatar_url !== 'http://localhost:8000/storage') {
+                        @if (userData?.avatar_url) {
                             <img [src]="userData!.avatar_url" [alt]="userData?.name || ''"
                                 class="w-full h-full object-cover">
                         } @else {

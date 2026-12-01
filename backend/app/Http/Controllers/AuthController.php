@@ -239,9 +239,9 @@ class AuthController extends Controller
                     'email' => $googleUser->email,
                     'password' => Str::random(40),
                     'must_set_password' => true,
+                    // El email lo verificó Google: se fija en el alta, sin segundo save().
+                    'email_verified_at' => now(),
                 ]);
-                $user->email_verified_at = now();
-                $user->save();
             } elseif ($porGoogle) {
                 // 4.Cuenta ya vinculada a este Google: entra sin rotar.
                 // El avatar solo se descarga tras aceptar (sin huérfanos).

@@ -6,6 +6,7 @@ use App\Models\Pet;
 use App\Models\Trip;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class PetController extends Controller
@@ -53,10 +54,12 @@ class PetController extends Controller
     {
         try {
             // Tope 10: un viaje nunca guarda más de 10 mascotas.
-            $params = $request->validate([
+            // stopOnFirstFailure: si el array ya falla, no se lanzan las
+            // consultas `exists` por elemento.
+            $params = Validator::make($request->all(), [
                 'pets' => 'required|array|min:1|max:10',
                 'pets.*.id' => 'required|integer|min:1|exists:pets,id',
-            ]);
+            ])->stopOnFirstFailure()->validate();
         } catch (ValidationException $e) {
             return $this->sendResponse(false, 'Validation error', $e->errors(), 422);
         }

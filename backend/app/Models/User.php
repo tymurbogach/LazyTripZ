@@ -32,6 +32,7 @@ class User extends Authenticatable
         'avatar',
         'google_id',
         'must_set_password',
+        'email_verified_at',
     ];
 
     /**

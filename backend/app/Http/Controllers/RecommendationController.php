@@ -7,6 +7,7 @@ use App\Models\Recommendation;
 use App\Models\RecommendationType;
 use App\Models\Trip;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class RecommendationController extends Controller
 {
@@ -41,10 +42,12 @@ class RecommendationController extends Controller
     {
         try {
             // Tope 23: hay 23 tipos en el seeder y cada tipo encola un job de Gemini.
-            $params = $request->validate([
+            // stopOnFirstFailure: si el array ya falla, no se lanzan las
+            // consultas `exists` por elemento.
+            $params = Validator::make($request->all(), [
                 'recommendations_types' => 'required|array|min:1|max:23',
                 'recommendations_types.*.name' => 'required|string|max:32|exists:recommendation_types,name|distinct',
-            ]);
+            ])->stopOnFirstFailure()->validate();
         } catch (\Exception $e) {
             return $this->sendResponse(false, 'Validation error', $e->getMessage(), 422);
         }
@@ -77,7 +80,7 @@ class RecommendationController extends Controller
             ->whereNotIn('recommendation_type_id', $types_id)
             ->delete();
 
-        // 6.Genero en paralelo para cada tipo de recomendación las llamadas con openAI y las inserciones en base de datos
+        // 6.Encolo para cada tipo de recomendación las llamadas a Gemini y las inserciones en base de datos
         $new_types = $types->diff($existing_type_names);
         $delay = 0;
         foreach ($new_types as $type) {

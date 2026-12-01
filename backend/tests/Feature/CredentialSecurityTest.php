@@ -16,9 +16,9 @@ use Tests\TestCase;
  * Credenciales y sesión (F19): pre-secuestro por enlace Google (M3),
  * contraseña actual para cambios sensibles (M4) y cobertura de F04.
  *
- * Escritos antes de la implementación desde los criterios: los de M3 y M4
- * están en ROJO contra el código actual y deben pasar en verde con el fix.
- * Los dos últimos cubren fixes de F04 ya aplicados (verdes desde hoy).
+ * Fijan el comportamiento esperado desde los criterios: hoy pasan en verde
+ * con el fix aplicado. Los dos últimos cubren fixes de F04 (verdes desde
+ * su fase).
  */
 class CredentialSecurityTest extends TestCase
 {

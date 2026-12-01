@@ -11,9 +11,8 @@ use Tests\TestCase;
 
 /**
  * Estado OAuth ligado al navegador (m2) y un solo uso largo del
- * intercambio por cookie (m1). Escritos antes de la implementación desde
- * los criterios: los de estado sin cookie y el de 11 minutos están en ROJO
- * contra el código actual y deben pasar en verde con el fix.
+ * intercambio por cookie (m1). Fijan el comportamiento esperado desde los
+ * criterios: hoy pasan en verde con el fix aplicado.
  */
 class OAuthStateTest extends TestCase
 {

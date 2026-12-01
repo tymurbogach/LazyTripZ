@@ -13,7 +13,7 @@
                     <div class="relative group">
                         <div
                             class="w-20 h-20 bg-white bg-opacity-20 rounded-full items-center justify-center text-2xl font-bold border border-white border-opacity-30 overflow-hidden flex">
-                            @if(userProfile.avatar_url && userProfile.avatar_url !== null && userProfile.avatar_url !== undefined && userProfile.avatar_url !== 'http://localhost:8000/storage') {
+                            @if(userProfile.avatar_url) {
                                 <img [src]="userProfile.avatar_url" alt="Avatar de usuario"
                                     class="object-cover w-full h-full" />
                             } @else {

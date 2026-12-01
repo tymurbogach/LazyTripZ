@@ -39,7 +39,7 @@ Los jobs de recomendación son asíncronos: el controller encola el job y respon
 ## Modelo de datos (relaciones principales)
 
 ```
-User ──┐ many-to-many (trip_user: permission admin|viewer)
+User ──┐ many-to-many (trip_user: permission admin|user)
        ▼
       Trip ──► Location      (many-to-many via location_trip, con start_date/end_date)
            ──► Pet           (has-many)
@@ -68,7 +68,7 @@ createTrip → addPets (parallel) → addLocations → addWeather → addActivit
 
 ## Recomendaciones IA
 
-Hay **19 tipos de recomendaciones** en dos categorías:
+Hay **23 tipos de recomendaciones**: 11 generales y 12 de mascotas.
 
 **General** (para el viaje): alojamiento, cultura, salud, documentación, transporte, conectividad, seguridad, eventos, ecología, vida social, métodos de pago.
 
@@ -90,7 +90,7 @@ Cada tipo tiene un `prompt_template` en BD que se envía a Gemini. La respuesta 
 ## Funcionalidades completas
 
 - [x] CRUD completo de viajes
-- [x] Multi-usuario por viaje (admin / viewer)
+- [x] Multi-usuario por viaje (admin / user)
 - [x] Gestión de mascotas
 - [x] Búsqueda de ciudades (Nominatim, gratuito)
 - [x] Pronóstico del tiempo por destino y fechas

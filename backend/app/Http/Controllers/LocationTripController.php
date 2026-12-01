@@ -8,6 +8,7 @@ use App\Models\Trip;
 use App\Services\WeatherForecastService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class LocationTripController extends Controller
 {
@@ -130,14 +131,16 @@ class LocationTripController extends Controller
      */
     public function updateLocationsFromTrip(Request $request, Trip $trip, WeatherForecastService $weatherService)
     {
-        $params = $request->validate([
+        // stopOnFirstFailure: si el array ya falla, no se lanzan las
+        // consultas `exists:locations` por elemento.
+        $params = Validator::make($request->all(), [
             // Tope 10: cada destino dispara 2 llamadas a OpenWeather
             // (geocodificación + pronóstico); el tope acota a ~20 por petición.
             'locations' => 'required|array|min:1|max:10',
             'locations.*.locality' => 'required|string|exists:locations,locality',
             'locations.*.start_date' => 'required|date',
             'locations.*.end_date' => 'required|date|after_or_equal:locations.*.start_date',
-        ]);
+        ])->stopOnFirstFailure()->validate();
 
         $updated = [];
         $failedWeather = [];

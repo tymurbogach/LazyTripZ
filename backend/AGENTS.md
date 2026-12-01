@@ -15,7 +15,7 @@ app/
 ├── Models/            — Eloquent con relaciones definidas
 ├── Policies/          — solo TripPolicy
 ├── Providers/         — AppServiceProvider, AuthServiceProvider
-└── Services/          — RecommendationService, WeatherForecastService, WeatherSyncService
+└── Services/          — RecommendationService, WeatherForecastService
 ```
 
 ## Convenciones
@@ -40,7 +40,8 @@ denegará todo silenciosamente.
 
 - `RecommendationService::callGemini()` — **único** punto de integración con Gemini. Llama a
   `v1beta` por HTTP con `responseSchema`, que fuerza JSON válido en la respuesta
-- `WeatherForecastService` / `WeatherSyncService` — OpenWeatherMap por coordenadas
+- `WeatherForecastService` — OpenWeatherMap por coordenadas (geocodificación con caché,
+  pronóstico con timeout y reemplazo atómico de filas)
 
 ## Base de datos
 
@@ -52,17 +53,19 @@ denegará todo silenciosamente.
 
 ## Tests
 
-`tests/Feature/TripAuthorizationTest.php` es el único test real y cubre la regresión de
-autorización a nivel de objeto. Usa `Passport::actingAs()` — no `actingAs($user, 'api')`, que
-requiere claves de firma reales y falla con `Invalid key supplied`.
-
-El resto (`ExampleTest.php`) es scaffolding por defecto.
+143 tests (554 aserciones) sobre SQLite en memoria. `TripAuthorizationTest` cubre la
+regresión de autorización a nivel de objeto; el resto cubre seguridad de cuentas y
+credenciales (F04/F19), funciones del backend (F05), clima/cuotas de IA (F08/F20),
+diario (fechas y ficheros), OAuth/sesión y borrado de cuenta (F15). Usa
+`Passport::actingAs()` — no `actingAs($user, 'api')`, que requiere claves de firma
+reales y falla con `Invalid key supplied`.
 
 Los tests necesitan las claves de Passport generadas (`php artisan passport:keys`);
 en CI se generan con `--force` antes de `php artisan test`.
 
 ## Docker
 
-El stack está en `../docker/`: `php:8.3-fpm` para el backend, nginx como proxy inverso,
-MariaDB como servicio aparte y el queue worker como servicio propio (misma imagen, comando
-distinto). Volúmenes para `storage/` y `public/avatars/`.
+El stack está en `../docker/`: imagen `php:8.3-apache` para el backend (mod_php con
+`rewrite`, raíz en `public/`), MariaDB como servicio aparte y el queue worker como
+servicio propio (misma imagen, comando distinto). Volúmenes para `storage/` completo
+(las claves `oauth-*.key` viven en `storage/`, no solo en `public/avatars`).

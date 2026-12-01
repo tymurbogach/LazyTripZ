@@ -415,25 +415,29 @@ class UserController extends Controller
 
         DB::beginTransaction();
         try {
-            if ($user->avatar) {
-                Storage::disk('public')->delete($user->avatar);
-            }
-
             $image = $request->file('avatar');
             // Nombre y extensión los elige el servidor desde el contenido.
             $avatarPath = $image->store('avatars', 'public');
 
+            $previousAvatar = $user->avatar;
             $user->avatar = $avatarPath;
             $user->save();
 
             DB::commit();
-
-            return $this->sendResponse(true, 'Avatar actualizado con éxito', $user->fresh());
         } catch (\Exception $e) {
             DB::rollBack();
             Storage::disk('public')->delete($avatarPath ?? '');
 
             return $this->sendResponse(false, 'Error al actualizar el avatar', [], 500);
         }
+
+        // Solo tras confirmar: el avatar anterior ya no lo referencia el usuario.
+        // Si se borrara dentro de la transacción, un rollback dejaría al
+        // usuario apuntando a un fichero inexistente.
+        if ($previousAvatar && $previousAvatar !== $avatarPath) {
+            Storage::disk('public')->delete($previousAvatar);
+        }
+
+        return $this->sendResponse(true, 'Avatar actualizado con éxito', $user->fresh());
     }
 }

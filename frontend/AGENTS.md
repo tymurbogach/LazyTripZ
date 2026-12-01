@@ -1,4 +1,4 @@
-# Frontend — Angular 21 SPA
+# Frontend — Angular 21 SPA (Node 24 para el build)
 
 Solo lo específico del frontend. Setup general y convenciones comunes están en
 [`../AGENTS.md`](../AGENTS.md) — no se repiten aquí.
@@ -16,7 +16,7 @@ Los servicios usan **rutas relativas** (`serverUrl = ''`, p. ej. `/api/user/trip
 absoluta al backend. Esto es deliberado: en producción nginx sirve SPA y API en el mismo origen.
 
 En desarrollo eso lo resuelve `proxy.conf.json`, enganchado al target `serve` de `angular.json`,
-que redirige `/api`, `/auth` y `/storage` a `http://localhost:8000`. **Si tocas el proxy o la
+que redirige `/api`, `/auth/google` y `/storage` a `http://localhost:8000`. **Si tocas el proxy o la
 URL base, comprueba que ambos entornos siguen funcionando.**
 
 ## Estructura
@@ -80,5 +80,6 @@ cualquier miembro. El backend aplica la misma regla — si endureces una, endure
 
 ## Docker
 
-`../docker/`: build con `node:20-alpine` (`npm install --legacy-peer-deps && npx ng build`),
-resultado servido por nginx.
+`../docker/`: build con `node:24-alpine` (`npm install --legacy-peer-deps && npx ng build`),
+resultado servido por nginx. El `Dockerfile` usa Node 24 (LTS); `mise.toml` fija la misma
+versión para el desarrollo local.

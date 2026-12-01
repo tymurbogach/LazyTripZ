@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Diary;
 use App\Models\Location;
 use App\Models\Trip;
 use App\Models\User;
@@ -18,10 +19,9 @@ use Tests\TestCase;
 /**
  * Borrado de cuenta (F15): vista previa, borrado total y limpieza de ficheros.
  *
- * Escritos desde los criterios antes de la implementación: hoy están en ROJO
- * contra el código actual (rutas inexistentes o ficheros huérfanos) y deben
- * pasar en verde con el fix. Solo fijan comportamiento observable (estado
- * HTTP, filas en BD, ficheros en disco, claves JSON); nunca el código.
+ * Fijan comportamiento observable (estado HTTP, filas en BD, ficheros en
+ * disco, claves JSON); nunca el código. Hoy pasan en verde con el borrado
+ * implementado.
  */
 class AccountDeletionTest extends TestCase
 {
@@ -293,6 +293,29 @@ class AccountDeletionTest extends TestCase
             'admin',
             $trip->users()->where('user_id', $user->id)->first()->pivot->permission
         );
+    }
+
+    public function test_borrado_con_viaje_duplicado_en_decisiones_responde_422(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('correcta-secreta-1')]);
+        $companero = User::factory()->create();
+        $trip = $this->tripWithMember($user, 'admin');
+        $trip->users()->attach($companero->id, ['permission' => 'user']);
+
+        Passport::actingAs($user);
+
+        // El mismo viaje dos veces en `decisions` no tiene sentido: el
+        // `distinct` del FormRequest lo rechaza antes de tocar nada.
+        $this->deleteJson('/api/user', [
+            'current_password' => 'correcta-secreta-1',
+            'decisions' => [
+                ['trip_id' => $trip->id, 'action' => 'delete', 'confirm' => true],
+                ['trip_id' => $trip->id, 'action' => 'delete', 'confirm' => true],
+            ],
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+        $this->assertDatabaseHas('trips', ['id' => $trip->id]);
     }
 
     public function test_borrado_con_delete_sin_confirmacion_responde_422_sin_borrar_nada(): void
@@ -643,5 +666,39 @@ class AccountDeletionTest extends TestCase
         $this->assertSame('diaries/vieja.jpg', $diary->fresh()->image_path);
         $this->assertSame('Descripción original bastante larga', $diary->fresh()->description);
         Storage::disk('public')->assertExists('diaries/vieja.jpg');
+    }
+
+    public function test_actualizar_diario_con_fallo_de_bd_borra_la_imagen_nueva(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $trip = $this->tripWithMember($user, 'admin');
+        Storage::disk('public')->put('diaries/vieja.jpg', 'vieja');
+        $diary = $trip->diaries()->create(array_merge(
+            $this->validDiaryPayload(),
+            [
+                'user_id' => $user->id,
+                'image_path' => 'diaries/vieja.jpg',
+                'description' => 'Descripción original bastante larga',
+            ]
+        ));
+        // La BD falla DESPUÉS de guardar la imagen nueva en disco.
+        Diary::saving(function () {
+            throw new \RuntimeException('fallo simulado de BD');
+        });
+
+        Passport::actingAs($user);
+
+        // Laravel no parsea multipart en PUT: el frontend usa POST con _method=PUT.
+        $this->post("/api/trip/{$trip->id}/diaries/{$diary->id}", [
+            '_method' => 'PUT',
+            'image' => $this->jpgFile('nueva.jpg'),
+        ])->assertStatus(500);
+
+        // Rollback: la fila sigue como estaba y la imagen nueva no queda huérfana.
+        $this->assertSame('diaries/vieja.jpg', $diary->fresh()->image_path);
+        $this->assertSame('Descripción original bastante larga', $diary->fresh()->description);
+        Storage::disk('public')->assertExists('diaries/vieja.jpg');
+        $this->assertSame(['diaries/vieja.jpg'], Storage::disk('public')->allFiles('diaries'));
     }
 }
