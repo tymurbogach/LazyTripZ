@@ -433,6 +433,10 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
   a main, `passport:keys` antes de tests, Node 24 consistente; deuda aceptada: `frontend/AGENTS.md:83` aún dice node:20 → F12).
 - Pendiente de entrega: ejecución real del workflow en GitHub (push de `ci/f16-*` autorizado en debate v3; este `run all`
   no hizo push a `main`, así que sigue pendiente).
+- Verificación real en GitHub (2026-12-01, ramas temporales ya borradas): run 46553772727 en `ci/f16-verify`
+  (`654f3cd`) → `success` (backend ✓, frontend ✓, docker `skipped` como exige el `if`); run 46553939101 en
+  `ci/f16-audit-fail` (mismo árbol + `glob-parent@5.1.1` fijado) → `failure` con el paso
+  `npm audit --omit=dev --audit-level=high` en rojo. Criterio completo probado en CI real.
 - Commit: `F16: CI con auditorias, Pint, Node 24 y build arm64 en main`.
 
 ### F12: Documentación veraz e higiene
@@ -480,7 +484,7 @@ El número entre paréntesis es el orden de ejecución. Los IDs no se renumeran.
 | F14 | Wizard con rollback y avisos en español, recomendaciones tras destinos, sin `toPromise` ni fugas RxJS, menores de accesibilidad | 115/115 + 43/43 + `check-headers.sh` + API y render a 390/1400 px; revisión `VERDICT: OK` (OpenCode) | `F14: rollback del wizard en espanol y limpieza de RxJS` |
 | F15 | Borrado con re-autenticación, decisiones por viaje en transacción, ficheros tras commit, alta Google verificada; endurecimiento de `delete` fuera de `pending` con test | 139/139 + 46/46 + `check-headers.sh` + recorrido API de los cuatro caminos en :8081; revisión OK → reparación → OK (OpenCode, pase Claude pendiente antes de producción) | `F15: borrado de cuenta con decisiones por viaje` |
 | F17 | Pint sobre 73 PHP del backend, sin conducta cambiada (imports muertos verificados); suite idéntica 139/139 | `pint --test` limpio + 139/139 + `ng build` + 46/46; revisión `VERDICT: OK` (OpenCode) | `F17: aplica formato Pint al backend` |
-| F16 | CI con 5 controles, Node 24 en CI/Docker/mise, docker arm64 solo en main, blame-ignore con F17, passport:keys documentado | Local: 139/139 + 46/46 + auditorías 0 + actionlint + arm64 x2 + pruebas de fallo en /tmp; revisión `VERDICT: OK` (OpenCode); GitHub real pendiente | `F16: CI con auditorias, Pint, Node 24 y build arm64 en main` |
+| F16 | CI con 5 controles, Node 24 en CI/Docker/mise, docker arm64 solo en main, blame-ignore con F17, passport:keys documentado | Local: 139/139 + 46/46 + auditorías 0 + actionlint + arm64 x2 + pruebas de fallo en /tmp; GitHub real: verde en `ci/f16-verify` y rojo de `npm audit` con `glob-parent@5.1.1`; revisión `VERDICT: OK` (OpenCode) | `F16: CI con auditorias, Pint, Node 24 y build arm64 en main` |
 
 Auditoría independiente del 2026-11-30 (sección 2): las afirmaciones de F02, F03, F05, F07 y F09 se sostienen; las de F04, F06,
 F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de arriba conservan su registro original.
