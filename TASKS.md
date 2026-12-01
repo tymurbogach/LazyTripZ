@@ -508,6 +508,14 @@ F08 y F10 solo en parte. Las reparaciones están en F11 y F18-F21; las fases de 
 
 - En curso (2026-11-30): `run all` autorizado por el usuario sobre las fases pendientes, en el orden de la sección 7.
 - `run all` autorizado el 2026-11-30; F14, F15, F17, F16 y F12 completadas el 2026-12-01. Todas las fases del plan
-  están completadas. Siguiente: gate de entrega completo (§5) y cierre.
-- Esfuerzo recomendado: low (solo verificación).
+  están completadas.
+- Gate de entrega final (2026-12-01, `cf4abd7`, logs en `/tmp/opencode/taskflow/lazytripz/FINAL-gate/`): `composer audit` 0,
+  `php artisan test` 143/143 (554 aserciones), `npm audit` 0, `ng build` OK, `ng test` 46/46, `deploy.sh --no-pull`
+  EXIT 0 con smoke `/up` 200, `check-headers.sh` exit 0 en las dos entradas (:8081 y contenedor frontend directo),
+  humo API real: registro 201, login RS256, crear viaje, validación en español (`adults`, `locality`), PUT lejano 200
+  con `failed: []`, borrado 200 y 404 posterior. Sin recorrido interactivo en navegador en este gate (sin navegador
+  conectado; cubierto por specs 46/46 y humo API).
+- Instalación local verificada: stack de ejemplo redesplegado en :8081 con las imágenes finales (era la baseline:
+  stack previo con imágenes anteriores; el redespliegue era el objeto del gate).
+- Esfuerzo recomendado: none. Push a `origin/main` (6 commits por delante) a la espera del visto bueno del usuario.
 - Esfuerzo recomendado: high.
